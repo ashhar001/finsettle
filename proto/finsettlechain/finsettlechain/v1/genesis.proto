@@ -1,0 +1,17 @@
+syntax = "proto3";
+package finsettlechain.finsettlechain.v1;
+
+import "amino/amino.proto";
+import "gogoproto/gogo.proto";
+import "finsettlechain/finsettlechain/v1/params.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/finsettlechain/types";
+
+// GenesisState defines the finsettlechain module's genesis state.
+message GenesisState {
+  // params defines all the parameters of the module.
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
