@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package finsettlechain.payment.v1;
+
+import "amino/amino.proto";
+import "cosmos/base/query/v1beta1/pagination.proto";
+import "finsettlechain/payment/v1/params.proto";
+import "finsettlechain/payment/v1/payment_record.proto";
+import "gogoproto/gogo.proto";
+import "google/api/annotations.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/payment/types";
+
+// Query defines the gRPC querier service.
+service Query {
+  // Parameters queries the parameters of the module.
+  rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
+    option (google.api.http).get = "/asharansari/finsettle-chain/payment/v1/params";
+  }
+
+  // ListPaymentRecord Queries a list of PaymentRecord items.
+  rpc GetPaymentRecord(QueryGetPaymentRecordRequest) returns (QueryGetPaymentRecordResponse) {
+    option (google.api.http).get = "/asharansari/finsettle-chain/payment/v1/payment_record/{payment_id}";
+  }
+
+  // ListPaymentRecord defines the ListPaymentRecord RPC.
+  rpc ListPaymentRecord(QueryAllPaymentRecordRequest) returns (QueryAllPaymentRecordResponse) {
+    option (google.api.http).get = "/asharansari/finsettle-chain/payment/v1/payment_record";
+  }
+}
+
+// QueryParamsRequest is request type for the Query/Params RPC method.
+message QueryParamsRequest {}
+
+// QueryParamsResponse is response type for the Query/Params RPC method.
+message QueryParamsResponse {
+  // params holds all the parameters of this module.
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
+
+// QueryGetPaymentRecordRequest defines the QueryGetPaymentRecordRequest message.
+message QueryGetPaymentRecordRequest {
+  string payment_id = 1;
+}
+
+// QueryGetPaymentRecordResponse defines the QueryGetPaymentRecordResponse message.
+message QueryGetPaymentRecordResponse {
+  PaymentRecord payment_record = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryAllPaymentRecordRequest defines the QueryAllPaymentRecordRequest message.
+message QueryAllPaymentRecordRequest {
+  cosmos.base.query.v1beta1.PageRequest pagination = 1;
+}
+
+// QueryAllPaymentRecordResponse defines the QueryAllPaymentRecordResponse message.
+message QueryAllPaymentRecordResponse {
+  repeated PaymentRecord payment_record = 1 [(gogoproto.nullable) = false];
+  cosmos.base.query.v1beta1.PageResponse pagination = 2;
+}

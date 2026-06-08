@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>FinSettle Dashboard</title>
+    <link rel="stylesheet" href="/styles.css">
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">FS</div>
+          <div>
+            <h1>FinSettle</h1>
+            <p>Settlement Control</p>
+          </div>
+        </div>
+
+        <nav class="nav-tabs" aria-label="Dashboard sections">
+          <button class="nav-tab active" data-view="overview">Overview</button>
+          <button class="nav-tab" data-view="payments">Payments</button>
+          <button class="nav-tab" data-view="compliance">Compliance</button>
+          <button class="nav-tab" data-view="events">Audit Events</button>
+        </nav>
+
+        <div class="sidebar-status">
+          <div>
+            <span class="label">Indexer</span>
+            <strong id="indexerStatus">Checking</strong>
+          </div>
+          <div>
+            <span class="label">Settlement API</span>
+            <strong id="settlementStatus">Checking</strong>
+          </div>
+        </div>
+      </aside>
+
+      <main class="content">
+        <header class="topbar">
+          <div>
+            <h2 id="viewTitle">Overview</h2>
+            <p id="viewSubtitle">Live operational view for payments, compliance, and audit events.</p>
+          </div>
+          <div class="top-actions">
+            <button id="refreshButton" class="icon-button" title="Refresh data">Refresh</button>
+            <span id="lastRefresh" class="last-refresh">Not refreshed</span>
+          </div>
+        </header>
+
+        <section id="overview" class="view active">
+          <div class="metric-grid">
+            <article class="metric">
+              <span>Indexed Height</span>
+              <strong id="metricHeight">0</strong>
+            </article>
+            <article class="metric">
+              <span>Audit Events</span>
+              <strong id="metricEvents">0</strong>
+            </article>
+            <article class="metric">
+              <span>Payments</span>
+              <strong id="metricPayments">0</strong>
+            </article>
+            <article class="metric">
+              <span>Settled</span>
+              <strong id="metricSettled">0</strong>
+            </article>
+          </div>
+
+          <div class="two-column">
+            <section class="panel">
+              <div class="panel-header">
+                <h3>Payment Status</h3>
+              </div>
+              <div id="statusBars" class="status-bars"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-header">
+                <h3>Recent Activity</h3>
+              </div>
+              <div id="recentActivity" class="activity-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="payments" class="view">
+          <div class="action-grid">
+            <form id="createPaymentForm" class="panel form-panel">
+              <div class="panel-header">
+                <h3>Create Payment</h3>
+              </div>
+              <div class="form-grid">
+                <label>Payment ID<input name="paymentId" value="PAY-100"></label>
+                <label>Amount<input name="amount" type="number" min="1" value="100"></label>
+                <label>Currency<input name="currency" value="USD"></label>
+                <label>Metadata Hash<input name="metadataHash" value="invoice-hash"></label>
+                <label class="wide">Sender<input name="sender" placeholder="fin1..."></label>
+                <label class="wide">Receiver<input name="receiver" placeholder="fin1..."></label>
+              </div>
+              <button type="submit">Create</button>
+            </form>
+
+            <form id="updatePaymentForm" class="panel form-panel">
+              <div class="panel-header">
+                <h3>Approve / Settle</h3>
+              </div>
+              <div class="form-grid">
+                <label>Payment ID<input name="paymentId" value="PAY-100"></label>
+                <label>Amount<input name="amount" type="number" min="1" value="100"></label>
+                <label>Currency<input name="currency" value="USD"></label>
+                <label>Settled At<input name="settledAt" type="number" min="0" value="0"></label>
+                <label class="wide">Sender<input name="sender" placeholder="fin1..."></label>
+                <label class="wide">Receiver<input name="receiver" placeholder="fin1..."></label>
+              </div>
+              <div class="button-row">
+                <button type="submit" data-action="approve">Approve</button>
+                <button type="submit" data-action="settle">Settle</button>
+              </div>
+            </form>
+          </div>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h3>Payments</h3>
+              <input id="paymentSearch" class="search" placeholder="Filter payment ID">
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Payment ID</th>
+                    <th>Status</th>
+                    <th>Amount</th>
+                    <th>Sender</th>
+                    <th>Receiver</th>
+                    <th>Height</th>
+                  </tr>
+                </thead>
+                <tbody id="paymentsTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="compliance" class="view">
+          <div class="action-grid single">
+            <form id="complianceForm" class="panel form-panel">
+              <div class="panel-header">
+                <h3>Create Compliance Account</h3>
+              </div>
+              <div class="form-grid compliance-form-grid">
+                <label class="wide">Address<input name="address" placeholder="fin1..."></label>
+                <label>KYC Status<select name="kycStatus"><option>APPROVED</option><option>PENDING</option><option>REJECTED</option></select></label>
+                <label>Risk Tier<select name="riskTier"><option>LOW</option><option>MEDIUM</option><option>HIGH</option></select></label>
+                <label>Frozen<select name="isFrozen"><option value="false">False</option><option value="true">True</option></select></label>
+              </div>
+              <button type="submit">Create Account</button>
+            </form>
+          </div>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h3>Compliance Accounts</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Address</th>
+                    <th>KYC</th>
+                    <th>Risk</th>
+                    <th>Frozen</th>
+                    <th>Height</th>
+                  </tr>
+                </thead>
+                <tbody id="complianceTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="events" class="view">
+          <section class="panel">
+            <div class="panel-header">
+              <h3>Audit Events</h3>
+              <div class="filters">
+                <select id="eventTypeFilter">
+                  <option value="">All event types</option>
+                  <option value="payment_created">payment_created</option>
+                  <option value="payment_updated">payment_updated</option>
+                  <option value="payment_deleted">payment_deleted</option>
+                  <option value="compliance_account_created">compliance_account_created</option>
+                  <option value="compliance_account_updated">compliance_account_updated</option>
+                  <option value="compliance_account_deleted">compliance_account_deleted</option>
+                </select>
+                <input id="eventPaymentFilter" class="search" placeholder="Payment ID">
+              </div>
+            </div>
+            <div id="eventsList" class="events-list"></div>
+          </section>
+        </section>
+
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
+      </main>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>

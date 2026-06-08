@@ -36,8 +36,12 @@ import (
 	_ "cosmossdk.io/x/nft/module" // import for side-effects
 	_ "cosmossdk.io/x/upgrade"    // import for side-effects
 	upgradetypes "cosmossdk.io/x/upgrade/types"
+	_ "github.com/asharansari/finsettle-chain/x/compliance/module"
+	compliancemoduletypes "github.com/asharansari/finsettle-chain/x/compliance/types"
 	_ "github.com/asharansari/finsettle-chain/x/finsettlechain/module"
 	finsettlechainmoduletypes "github.com/asharansari/finsettle-chain/x/finsettlechain/types"
+	_ "github.com/asharansari/finsettle-chain/x/payment/module"
+	paymentmoduletypes "github.com/asharansari/finsettle-chain/x/payment/types"
 	"github.com/cosmos/cosmos-sdk/runtime"
 	_ "github.com/cosmos/cosmos-sdk/x/auth/tx/config" // import for side-effects
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
@@ -83,7 +87,7 @@ var (
 		{Account: nft.ModuleName},
 		{Account: ibctransfertypes.ModuleName, Permissions: []string{authtypes.Minter, authtypes.Burner}},
 		{Account: icatypes.ModuleName},
-	}
+		{Account: compliancemoduletypes.ModuleName, Permissions: []string{authtypes.Minter, authtypes.Burner, authtypes.Staking}}, {Account: paymentmoduletypes.ModuleName, Permissions: []string{authtypes.Minter, authtypes.Burner, authtypes.Staking}}}
 
 	// blocked account addresses
 	blockAccAddrs = []string{
@@ -124,14 +128,14 @@ var (
 						// ibc modules
 						ibcexported.ModuleName,
 						// chain modules
-						finsettlechainmoduletypes.ModuleName},
+						finsettlechainmoduletypes.ModuleName, compliancemoduletypes.ModuleName, paymentmoduletypes.ModuleName},
 					EndBlockers: []string{
 						govtypes.ModuleName,
 						stakingtypes.ModuleName,
 						feegrant.ModuleName,
 						group.ModuleName,
 						// chain modules
-						finsettlechainmoduletypes.ModuleName},
+						finsettlechainmoduletypes.ModuleName, compliancemoduletypes.ModuleName, paymentmoduletypes.ModuleName},
 					// The following is mostly only needed when ModuleName != StoreKey name.
 					OverrideStoreKeys: []*runtimev1alpha1.StoreKeyConfig{
 						{
@@ -166,7 +170,7 @@ var (
 						ibctransfertypes.ModuleName,
 						icatypes.ModuleName,
 						// chain modules
-						finsettlechainmoduletypes.ModuleName},
+						finsettlechainmoduletypes.ModuleName, compliancemoduletypes.ModuleName, paymentmoduletypes.ModuleName},
 				}),
 			},
 			{
@@ -264,6 +268,12 @@ var (
 			{
 				Name:   finsettlechainmoduletypes.ModuleName,
 				Config: appconfig.WrapAny(&finsettlechainmoduletypes.Module{}),
+			}, {
+				Name:   compliancemoduletypes.ModuleName,
+				Config: appconfig.WrapAny(&compliancemoduletypes.Module{}),
+			}, {
+				Name:   paymentmoduletypes.ModuleName,
+				Config: appconfig.WrapAny(&paymentmoduletypes.Module{}),
 			}},
 	})
 )

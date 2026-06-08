@@ -7,13 +7,9 @@ option go_package = "github.com/asharansari/finsettle-chain/x/finsettlechain/typ
 
 // Module is the config object for the module.
 message Module {
-  option (cosmos.app.v1alpha1.module) = {
-    go_import: "github.com/asharansari/finsettle-chain/x/finsettlechain"
-  };
+  option (cosmos.app.v1alpha1.module) = {go_import: "github.com/asharansari/finsettle-chain/x/finsettlechain"};
 
   // authority defines the custom module authority.
   // If not set, defaults to the governance module.
   string authority = 1;
-
-  
 }

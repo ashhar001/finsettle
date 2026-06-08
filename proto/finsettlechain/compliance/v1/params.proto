@@ -1,0 +1,13 @@
+syntax = "proto3";
+package finsettlechain.compliance.v1;
+
+import "amino/amino.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/compliance/types";
+
+// Params defines the parameters for the module.
+message Params {
+  option (amino.name) = "finsettlechain/x/compliance/Params";
+  option (gogoproto.equal) = true;
+}

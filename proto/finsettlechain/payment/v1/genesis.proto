@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package finsettlechain.payment.v1;
+
+import "amino/amino.proto";
+import "finsettlechain/payment/v1/params.proto";
+import "finsettlechain/payment/v1/payment_record.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/payment/types";
+
+// GenesisState defines the payment module's genesis state.
+message GenesisState {
+  // params defines all the parameters of the module.
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+  repeated PaymentRecord payment_record_map = 2 [(gogoproto.nullable) = false];
+}

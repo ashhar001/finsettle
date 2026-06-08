@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package finsettlechain.compliance.v1;
+
+import "amino/amino.proto";
+import "cosmos/msg/v1/msg.proto";
+import "cosmos_proto/cosmos.proto";
+import "finsettlechain/compliance/v1/params.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/compliance/types";
+
+// Msg defines the Msg service.
+service Msg {
+  option (cosmos.msg.v1.service) = true;
+
+  // UpdateParams defines a (governance) operation for updating the module
+  // parameters. The authority defaults to the x/gov module account.
+  rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
+
+  // CreateComplianceAccount defines the CreateComplianceAccount RPC.
+  rpc CreateComplianceAccount(MsgCreateComplianceAccount) returns (MsgCreateComplianceAccountResponse);
+
+  // UpdateComplianceAccount defines the UpdateComplianceAccount RPC.
+  rpc UpdateComplianceAccount(MsgUpdateComplianceAccount) returns (MsgUpdateComplianceAccountResponse);
+
+  // DeleteComplianceAccount defines the DeleteComplianceAccount RPC.
+  rpc DeleteComplianceAccount(MsgDeleteComplianceAccount) returns (MsgDeleteComplianceAccountResponse);
+}
+
+// MsgUpdateParams is the Msg/UpdateParams request type.
+message MsgUpdateParams {
+  option (cosmos.msg.v1.signer) = "authority";
+  option (amino.name) = "finsettlechain/x/compliance/MsgUpdateParams";
+
+  // authority is the address that controls the module (defaults to x/gov unless overwritten).
+  string authority = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+
+  // params defines the module parameters to update.
+
+  // NOTE: All parameters must be supplied.
+  Params params = 2 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
+
+// MsgUpdateParamsResponse defines the response structure for executing a
+// MsgUpdateParams message.
+message MsgUpdateParamsResponse {}
+
+// MsgCreateComplianceAccount defines the MsgCreateComplianceAccount message.
+message MsgCreateComplianceAccount {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string address = 2;
+  string kyc_status = 3;
+  string risk_tier = 4;
+  bool is_frozen = 5;
+  uint64 updated_at = 6;
+}
+
+// MsgCreateComplianceAccountResponse defines the MsgCreateComplianceAccountResponse message.
+message MsgCreateComplianceAccountResponse {}
+
+// MsgUpdateComplianceAccount defines the MsgUpdateComplianceAccount message.
+message MsgUpdateComplianceAccount {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string address = 2;
+  string kyc_status = 3;
+  string risk_tier = 4;
+  bool is_frozen = 5;
+  uint64 updated_at = 6;
+}
+
+// MsgUpdateComplianceAccountResponse defines the MsgUpdateComplianceAccountResponse message.
+message MsgUpdateComplianceAccountResponse {}
+
+// MsgDeleteComplianceAccount defines the MsgDeleteComplianceAccount message.
+message MsgDeleteComplianceAccount {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string address = 2;
+}
+
+// MsgDeleteComplianceAccountResponse defines the MsgDeleteComplianceAccountResponse message.
+message MsgDeleteComplianceAccountResponse {}

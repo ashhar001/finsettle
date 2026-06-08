@@ -1,0 +1,18 @@
+syntax = "proto3";
+package finsettlechain.payment.v1;
+
+option go_package = "github.com/asharansari/finsettle-chain/x/payment/types";
+
+// PaymentRecord defines the PaymentRecord message.
+message PaymentRecord {
+  string payment_id = 1;
+  string sender = 2;
+  string receiver = 3;
+  uint64 amount = 4;
+  string currency = 5;
+  string status = 6;
+  string metadata_hash = 7;
+  uint64 created_at = 8;
+  uint64 settled_at = 9;
+  string creator = 10;
+}

@@ -46,7 +46,9 @@ import (
 	ibckeeper "github.com/cosmos/ibc-go/v10/modules/core/keeper"
 
 	"github.com/asharansari/finsettle-chain/docs"
+	compliancemodulekeeper "github.com/asharansari/finsettle-chain/x/compliance/keeper"
 	finsettlechainmodulekeeper "github.com/asharansari/finsettle-chain/x/finsettlechain/keeper"
+	paymentmodulekeeper "github.com/asharansari/finsettle-chain/x/payment/keeper"
 )
 
 const (
@@ -101,6 +103,8 @@ type App struct {
 	// simulation manager
 	sm                   *module.SimulationManager
 	FinsettlechainKeeper finsettlechainmodulekeeper.Keeper
+	ComplianceKeeper     compliancemodulekeeper.Keeper
+	PaymentKeeper        paymentmodulekeeper.Keeper
 }
 
 func init() {
@@ -181,6 +185,8 @@ func New(
 		&app.CircuitBreakerKeeper,
 		&app.ParamsKeeper,
 		&app.FinsettlechainKeeper,
+		&app.ComplianceKeeper,
+		&app.PaymentKeeper,
 	); err != nil {
 		panic(err)
 	}
@@ -191,6 +197,7 @@ func New(
 
 	// build app
 	app.App = appBuilder.Build(db, traceStore, baseAppOptions...)
+	app.installProposalHandlers()
 
 	// register legacy modules
 	if err := app.registerIBCModules(appOpts); err != nil {

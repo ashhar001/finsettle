@@ -10,5 +10,4 @@ option go_package = "github.com/asharansari/finsettle-chain/x/finsettlechain/typ
 message Params {
   option (amino.name) = "finsettlechain/x/finsettlechain/Params";
   option (gogoproto.equal) = true;
-  
 }

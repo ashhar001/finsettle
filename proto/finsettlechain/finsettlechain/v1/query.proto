@@ -2,10 +2,10 @@ syntax = "proto3";
 package finsettlechain.finsettlechain.v1;
 
 import "amino/amino.proto";
-import "gogoproto/gogo.proto";
-import "google/api/annotations.proto";
 import "cosmos/base/query/v1beta1/pagination.proto";
 import "finsettlechain/finsettlechain/v1/params.proto";
+import "gogoproto/gogo.proto";
+import "google/api/annotations.proto";
 
 option go_package = "github.com/asharansari/finsettle-chain/x/finsettlechain/types";
 

@@ -1,0 +1,14 @@
+syntax = "proto3";
+package finsettlechain.compliance.v1;
+
+option go_package = "github.com/asharansari/finsettle-chain/x/compliance/types";
+
+// ComplianceAccount defines the ComplianceAccount message.
+message ComplianceAccount {
+  string address = 1;
+  string kyc_status = 2;
+  string risk_tier = 3;
+  bool is_frozen = 4;
+  uint64 updated_at = 5;
+  string creator = 6;
+}

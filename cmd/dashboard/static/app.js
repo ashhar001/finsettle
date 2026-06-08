@@ -1,0 +1,352 @@
+const state = {
+  health: { lastHeight: 0, eventCount: 0 },
+  events: [],
+  payments: [],
+  compliance: [],
+  indexerOnline: false,
+  settlementOnline: false,
+  activeView: "overview",
+};
+
+const titles = {
+  overview: ["Overview", "Live operational view for payments, compliance, and audit events."],
+  payments: ["Payments", "Create, approve, settle, and monitor payment records."],
+  compliance: ["Compliance", "Manage KYC, risk, and frozen account state."],
+  events: ["Audit Events", "Inspect indexed on-chain events for audit and reconciliation."],
+};
+
+document.addEventListener("DOMContentLoaded", () => {
+  bindNavigation();
+  bindForms();
+  bindFilters();
+  document.getElementById("refreshButton").addEventListener("click", refresh);
+  refresh();
+  setInterval(refresh, 5000);
+});
+
+function bindNavigation() {
+  document.querySelectorAll(".nav-tab").forEach((button) => {
+    button.addEventListener("click", () => {
+      state.activeView = button.dataset.view;
+      document.querySelectorAll(".nav-tab").forEach((tab) => tab.classList.toggle("active", tab === button));
+      document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === state.activeView));
+      document.getElementById("viewTitle").textContent = titles[state.activeView][0];
+      document.getElementById("viewSubtitle").textContent = titles[state.activeView][1];
+    });
+  });
+}
+
+function bindForms() {
+  document.getElementById("complianceForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = formData(event.currentTarget);
+    await submitJSON("/api/settlement/compliance/accounts", {
+      address: data.address,
+      kycStatus: data.kycStatus,
+      riskTier: data.riskTier,
+      isFrozen: data.isFrozen === "true",
+      updatedAt: unixNow(),
+    });
+  });
+
+  document.getElementById("createPaymentForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = formData(event.currentTarget);
+    await submitJSON("/api/settlement/payments", {
+      paymentId: data.paymentId,
+      sender: data.sender,
+      receiver: data.receiver,
+      amount: Number(data.amount),
+      currency: data.currency,
+      metadataHash: data.metadataHash,
+      createdAt: unixNow(),
+    });
+  });
+
+  document.querySelectorAll("#updatePaymentForm button").forEach((button) => {
+    button.addEventListener("click", () => {
+      document.getElementById("updatePaymentForm").dataset.action = button.dataset.action;
+    });
+  });
+
+  document.getElementById("updatePaymentForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = formData(form);
+    const action = form.dataset.action || "approve";
+    const settledAt = action === "settle" ? Number(data.settledAt || unixNow()) : 0;
+    await submitJSON(`/api/settlement/payments/${encodeURIComponent(data.paymentId)}/${action}`, {
+      sender: data.sender,
+      receiver: data.receiver,
+      amount: Number(data.amount),
+      currency: data.currency,
+      metadataHash: data.metadataHash || "invoice-hash",
+      createdAt: unixNow(),
+      settledAt,
+    });
+  });
+}
+
+function bindFilters() {
+  ["paymentSearch", "eventTypeFilter", "eventPaymentFilter"].forEach((id) => {
+    document.getElementById(id).addEventListener("input", render);
+  });
+}
+
+async function refresh() {
+  await loadDashboardHealth();
+  if (state.indexerOnline) {
+    await loadEvents();
+  } else {
+    state.events = [];
+  }
+  deriveState();
+  render();
+  document.getElementById("lastRefresh").textContent = new Date().toLocaleTimeString();
+}
+
+async function loadDashboardHealth() {
+  try {
+    const health = await fetchJSON("/api/dashboard/health");
+    state.indexerOnline = Boolean(health.indexer?.online);
+    state.settlementOnline = Boolean(health.settlement?.online);
+    setStatus("indexerStatus", state.indexerOnline ? "Online" : "Offline", state.indexerOnline ? "ok" : "error");
+    setStatus("settlementStatus", state.settlementOnline ? "Online" : "Offline", state.settlementOnline ? "ok" : "error");
+
+    if (state.indexerOnline) {
+      const indexerHealth = await fetchJSON("/api/indexer/healthz");
+      state.health = indexerHealth;
+    } else {
+      state.health = { lastHeight: 0, eventCount: 0 };
+    }
+  } catch (error) {
+    state.indexerOnline = false;
+    state.settlementOnline = false;
+    setStatus("indexerStatus", "Offline", "error");
+    setStatus("settlementStatus", "Offline", "error");
+    state.health = { lastHeight: 0, eventCount: 0 };
+  }
+}
+
+async function loadEvents() {
+  try {
+    const response = await fetchJSON("/api/indexer/events?limit=500");
+    state.events = Array.isArray(response.events) ? response.events : [];
+  } catch (error) {
+    state.events = [];
+  }
+}
+
+function deriveState() {
+  const payments = new Map();
+  const compliance = new Map();
+
+  state.events
+    .slice()
+    .sort((a, b) => a.height - b.height || a.txIndex - b.txIndex)
+    .forEach((event) => {
+      const attrs = event.attributes || {};
+      if (event.paymentId) {
+        const current = payments.get(event.paymentId) || { paymentId: event.paymentId };
+        payments.set(event.paymentId, {
+          ...current,
+          paymentId: event.paymentId,
+          status: attrs.status || current.status || "UNKNOWN",
+          amount: attrs.amount || current.amount || "",
+          currency: attrs.currency || current.currency || "",
+          sender: attrs.sender || current.sender || "",
+          receiver: attrs.receiver || current.receiver || "",
+          height: event.height,
+          eventType: event.type,
+        });
+      }
+      if (event.address) {
+        const current = compliance.get(event.address) || { address: event.address };
+        compliance.set(event.address, {
+          ...current,
+          address: event.address,
+          kycStatus: attrs.kyc_status || current.kycStatus || "",
+          riskTier: attrs.risk_tier || current.riskTier || "",
+          isFrozen: attrs.is_frozen || current.isFrozen || "false",
+          height: event.height,
+        });
+      }
+    });
+
+  state.payments = Array.from(payments.values()).sort((a, b) => b.height - a.height);
+  state.compliance = Array.from(compliance.values()).sort((a, b) => b.height - a.height);
+}
+
+function render() {
+  renderMetrics();
+  renderStatusBars();
+  renderRecentActivity();
+  renderPayments();
+  renderCompliance();
+  renderEvents();
+}
+
+function renderMetrics() {
+  document.getElementById("metricHeight").textContent = state.health.lastHeight || 0;
+  document.getElementById("metricEvents").textContent = state.health.eventCount || state.events.length;
+  document.getElementById("metricPayments").textContent = state.payments.length;
+  document.getElementById("metricSettled").textContent = state.payments.filter((payment) => payment.status === "SETTLED").length;
+}
+
+function renderStatusBars() {
+  const statuses = ["CREATED", "APPROVED", "SETTLED", "CANCELLED", "REJECTED"];
+  const counts = Object.fromEntries(statuses.map((status) => [status, 0]));
+  state.payments.forEach((payment) => {
+    counts[payment.status] = (counts[payment.status] || 0) + 1;
+  });
+  const max = Math.max(...Object.values(counts), 1);
+  const html = statuses
+    .map((status) => {
+      const count = counts[status] || 0;
+      const width = Math.max((count / max) * 100, count > 0 ? 8 : 0);
+      return `
+        <div class="status-row">
+          <header><span>${escapeHTML(status)}</span><strong>${count}</strong></header>
+          <div class="bar"><div class="bar-fill" style="width:${width}%"></div></div>
+        </div>
+      `;
+    })
+    .join("");
+  document.getElementById("statusBars").innerHTML = html || empty("No payment status data yet.");
+}
+
+function renderRecentActivity() {
+  const items = state.events.slice(0, 8).map((event) => {
+    const id = event.paymentId || event.address || "system";
+    return `
+      <div class="activity-item">
+        <strong>${escapeHTML(event.type)}</strong>
+        <span>${escapeHTML(id)} · height ${event.height} · tx ${event.txIndex}</span>
+      </div>
+    `;
+  });
+  document.getElementById("recentActivity").innerHTML = items.join("") || empty("No indexed activity yet.");
+}
+
+function renderPayments() {
+  const query = document.getElementById("paymentSearch").value.trim().toLowerCase();
+  const rows = state.payments
+    .filter((payment) => !query || payment.paymentId.toLowerCase().includes(query))
+    .map((payment) => `
+      <tr>
+        <td>${escapeHTML(payment.paymentId)}</td>
+        <td>${statusPill(payment.status)}</td>
+        <td>${escapeHTML(payment.amount)} ${escapeHTML(payment.currency)}</td>
+        <td>${shortAddress(payment.sender)}</td>
+        <td>${shortAddress(payment.receiver)}</td>
+        <td>${payment.height || ""}</td>
+      </tr>
+    `);
+  document.getElementById("paymentsTable").innerHTML = rows.join("") || tableEmpty(6, "No payments indexed yet.");
+}
+
+function renderCompliance() {
+  const rows = state.compliance.map((account) => `
+    <tr>
+      <td>${escapeHTML(account.address)}</td>
+      <td>${escapeHTML(account.kycStatus)}</td>
+      <td>${escapeHTML(account.riskTier)}</td>
+      <td>${escapeHTML(account.isFrozen)}</td>
+      <td>${account.height || ""}</td>
+    </tr>
+  `);
+  document.getElementById("complianceTable").innerHTML = rows.join("") || tableEmpty(5, "No compliance accounts indexed yet.");
+}
+
+function renderEvents() {
+  const type = document.getElementById("eventTypeFilter").value;
+  const paymentID = document.getElementById("eventPaymentFilter").value.trim().toLowerCase();
+  const items = state.events
+    .filter((event) => !type || event.type === type)
+    .filter((event) => !paymentID || (event.paymentId || "").toLowerCase().includes(paymentID))
+    .slice(0, 100)
+    .map((event) => `
+      <div class="event-item">
+        <strong>${escapeHTML(event.type)}</strong>
+        <span>${escapeHTML(event.paymentId || event.address || event.id)} · height ${event.height} · tx ${event.txIndex}</span>
+        <span>${escapeHTML(JSON.stringify(event.attributes || {}))}</span>
+      </div>
+    `);
+  document.getElementById("eventsList").innerHTML = items.join("") || empty("No audit events match the current filter.");
+}
+
+async function submitJSON(path, payload) {
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(body.error || `Request failed with ${response.status}`);
+    }
+    toast(body.txHash ? `Submitted tx ${body.txHash}` : "Request submitted");
+    setTimeout(refresh, 1200);
+  } catch (error) {
+    toast(error.message);
+  }
+}
+
+async function fetchJSON(path) {
+  const response = await fetch(path);
+  if (!response.ok) {
+    throw new Error(`GET ${path} failed with ${response.status}`);
+  }
+  return response.json();
+}
+
+function formData(form) {
+  return Object.fromEntries(new FormData(form).entries());
+}
+
+function setStatus(id, text, kind) {
+  const node = document.getElementById(id);
+  node.textContent = text;
+  node.className = kind === "ok" ? "status-pill status-ok" : "status-pill status-error";
+}
+
+function statusPill(status) {
+  const className = `status-pill status-${String(status || "unknown").toLowerCase()}`;
+  return `<span class="${className}">${escapeHTML(status || "UNKNOWN")}</span>`;
+}
+
+function shortAddress(value) {
+  if (!value) return "";
+  if (value.length <= 18) return escapeHTML(value);
+  return `${escapeHTML(value.slice(0, 10))}...${escapeHTML(value.slice(-8))}`;
+}
+
+function empty(text) {
+  return `<div class="empty-state">${escapeHTML(text)}</div>`;
+}
+
+function tableEmpty(colspan, text) {
+  return `<tr><td colspan="${colspan}" class="empty-state">${escapeHTML(text)}</td></tr>`;
+}
+
+function toast(message) {
+  const node = document.getElementById("toast");
+  node.textContent = message;
+  node.classList.add("active");
+  clearTimeout(node.timeout);
+  node.timeout = setTimeout(() => node.classList.remove("active"), 3500);
+}
+
+function unixNow() {
+  return Math.floor(Date.now() / 1000);
+}
+
+function escapeHTML(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
