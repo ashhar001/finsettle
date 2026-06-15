@@ -28,16 +28,22 @@ jobs:
         run: go test ./...
 
   build:
-    name: Chain build
+    name: Build binaries
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Build chain binary
-        uses: ignite/cli/actions/cli@main
+      - name: Set up Go
+        uses: actions/setup-go@v5
         with:
-          args: chain build --yes
-        env:
-          DO_NOT_TRACK: 1
-          GOFLAGS: "-buildvcs=false"
+          go-version: "stable"
+          check-latest: true
+          cache: true
+
+      - name: Build application binaries
+        run: |
+          go build ./cmd/finsettle-chaind
+          go build ./cmd/settlement-api
+          go build ./cmd/event-indexer
+          go build ./cmd/dashboard

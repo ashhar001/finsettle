@@ -13,19 +13,55 @@ jobs:
   release:
     name: Build and publish release
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: linux
+            arch: amd64
+          - os: darwin
+            arch: amd64
+          - os: darwin
+            arch: arm64
     steps:
       - name: Check out source
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Build release assets
-        uses: ignite/cli/actions/cli@main
+      - name: Set up Go
+        uses: actions/setup-go@v5
         with:
-          args: chain build --release -t linux:amd64 -t darwin:amd64 -t darwin:arm64 -y
+          go-version: "stable"
+          check-latest: true
+          cache: true
+
+      - name: Build release assets
         env:
-          DO_NOT_TRACK: 1
-          GOFLAGS: "-buildvcs=false"
+          CGO_ENABLED: 0
+          GOOS: ${{ matrix.os }}
+          GOARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          version="${GITHUB_REF_NAME:-manual}"
+          target="finsettle-${version}-${GOOS}-${GOARCH}"
+          mkdir -p "dist/${target}" release
+
+          go build -trimpath -ldflags="-s -w" -o "dist/${target}/finsettle-chaind" ./cmd/finsettle-chaind
+          go build -trimpath -ldflags="-s -w" -o "dist/${target}/settlement-api" ./cmd/settlement-api
+          go build -trimpath -ldflags="-s -w" -o "dist/${target}/event-indexer" ./cmd/event-indexer
+          go build -trimpath -ldflags="-s -w" -o "dist/${target}/dashboard" ./cmd/dashboard
+
+          cp readme.md "dist/${target}/README.md"
+          tar -czf "release/${target}.tar.gz" -C dist "${target}"
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        env:
+          name: finsettle-${{ github.ref_name }}-${{ matrix.os }}-${{ matrix.arch }}
+        with:
+          name: ${{ env.name }}
+          path: release/*.tar.gz
 
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
