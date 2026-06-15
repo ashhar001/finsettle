@@ -222,13 +222,3 @@ See:
 docs/finsettle-architecture.md
 ```
 
-## Interview Summary
-
-FinSettle Chain demonstrates end-to-end blockchain infrastructure engineering:
-
-```text
-Cosmos SDK modules + CometBFT consensus + ABCI++ validation
-+ Go backend APIs + event indexing + dashboard
-+ GKE-ready production architecture
-```
-

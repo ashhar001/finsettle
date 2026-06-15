@@ -150,20 +150,3 @@ Open:
 ```text
 http://localhost:8090
 ```
-
-## Interview Answer
-
-"I built a Cosmos SDK based settlement chain with separate compliance and payment modules. Compliance owns KYC, risk tier, and account freeze state. Payment owns the settlement lifecycle and checks both sender and receiver compliance before allowing a transaction. I added ABCI++ proposal handlers so malformed payment transactions can be filtered or rejected before block execution, while deterministic stateful business validation remains inside module MsgServers. On top of the chain I added a Go settlement API so bank systems can integrate through REST endpoints instead of directly calling the node CLI. I also added an event indexer that polls CometBFT block results, extracts payment and compliance events, persists them, and exposes an audit API for reconciliation and reporting. Finally, I added an operations dashboard that uses the settlement API for actions and the indexer API for read-side audit views. In production I would replace the demo CLI-backed client with gRPC or Tendermint RPC signing, add proper signer custody, authN/authZ, idempotency keys, stronger persistent storage, metrics, tracing, and GCP deployment through Terraform."
-
-## Production Upgrades
-
-- Replace CLI transaction submission with gRPC/Tendermint RPC signing.
-- Add JWT or mTLS authentication for banks and internal services.
-- Add idempotency keys for payment creation.
-- Store off-chain request metadata in Postgres; keep only hashes and settlement state on-chain.
-- Replace JSONL indexer storage with Postgres, BigQuery, or Cloud Spanner depending on reporting needs.
-- Add replay-safe indexer checkpoints and backfill jobs.
-- Deploy validators, sentry nodes, API, and indexer on GCP.
-- Use Cloud KMS/HSM or institutional custody for validator and transaction signing keys.
-- Add OpenTelemetry metrics, structured logs, and alerting.
-- Add dashboard authentication, role-based access, and read-only auditor mode.
