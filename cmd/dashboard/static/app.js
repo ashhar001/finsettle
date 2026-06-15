@@ -55,7 +55,7 @@ function bindForms() {
       jurisdiction: data.jurisdiction,
       createdAt: now,
       updatedAt: now,
-    });
+    }, { user: "platform-operator@finsettle", role: "OPERATOR" });
   });
 
   document.getElementById("complianceForm").addEventListener("submit", async (event) => {
@@ -67,7 +67,7 @@ function bindForms() {
       riskTier: data.riskTier,
       isFrozen: data.isFrozen === "true",
       updatedAt: unixNow(),
-    });
+    }, { user: "compliance-officer@finsettle", role: "COMPLIANCE_OFFICER" });
   });
 
   document.getElementById("createPaymentForm").addEventListener("submit", async (event) => {
@@ -88,7 +88,7 @@ function bindForms() {
       debtorAgent: data.debtorAgent,
       creditorAgent: data.creditorAgent,
       settlementRail: data.settlementRail,
-    });
+    }, { user: "payment-maker@finsettle", role: "SETTLEMENT_MAKER" });
   });
 
   document.getElementById("depositForm").addEventListener("submit", async (event) => {
@@ -99,7 +99,7 @@ function bindForms() {
       currency: data.currency,
       amount: Number(data.amount),
       updatedAt: unixNow(),
-    });
+    }, { user: "treasury-operator@finsettle", role: "TREASURY" });
   });
 
   document.querySelectorAll("#updatePaymentForm button").forEach((button) => {
@@ -129,7 +129,9 @@ function bindForms() {
       debtorAgent: data.debtorAgent,
       creditorAgent: data.creditorAgent,
       settlementRail: data.settlementRail,
-    });
+    }, action === "settle"
+      ? { user: "treasury-settler@finsettle", role: "TREASURY" }
+      : { user: "payment-checker@finsettle", role: "SETTLEMENT_CHECKER" });
   });
 }
 
@@ -204,6 +206,9 @@ function deriveState() {
           currency: attrs.currency || current.currency || "",
           sender: attrs.sender || current.sender || "",
           receiver: attrs.receiver || current.receiver || "",
+          createdBy: attrs.created_by || current.createdBy || "",
+          approvedBy: attrs.approved_by || current.approvedBy || "",
+          settledBy: attrs.settled_by || current.settledBy || "",
           height: event.height,
           eventType: event.type,
         });
@@ -412,6 +417,7 @@ function eventSummary(event) {
     title = "Payment created";
     tags.push(`${attrs.amount || ""} ${attrs.currency || ""}`.trim());
     tags.push(`status ${attrs.status || "CREATED"}`);
+    if (attrs.created_by) tags.push(`maker ${attrs.created_by}`);
   }
 
   if (event.type === "payment_updated") {
@@ -422,6 +428,8 @@ function eventSummary(event) {
     tags.push(`${attrs.amount || ""} ${attrs.currency || ""}`.trim());
     tags.push(`previous ${previous}`);
     tags.push(`current ${next}`);
+    if (attrs.approved_by) tags.push(`checker ${attrs.approved_by}`);
+    if (attrs.settled_by) tags.push(`settler ${attrs.settled_by}`);
     if (attrs.settled_at && attrs.settled_at !== "0") {
       tags.push(`settled_at ${attrs.settled_at}`);
     }
@@ -484,11 +492,15 @@ function eventSummary(event) {
   };
 }
 
-async function submitJSON(path, payload) {
+async function submitJSON(path, payload, principal = { user: "demo-user@finsettle", role: "OPERATOR" }) {
   try {
     const response = await fetch(path, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "X-FinSettle-User": principal.user,
+        "X-FinSettle-Role": principal.role,
+      },
       body: JSON.stringify(payload),
     });
     const body = await response.json().catch(() => ({}));

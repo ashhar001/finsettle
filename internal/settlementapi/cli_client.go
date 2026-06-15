@@ -108,6 +108,9 @@ func (c *CLIChainClient) CreatePayment(ctx context.Context, req CreatePaymentReq
 		req.DebtorAgent,
 		req.CreditorAgent,
 		req.SettlementRail,
+		req.CreatedBy,
+		req.ApprovedBy,
+		req.SettledBy,
 	)
 }
 
@@ -129,6 +132,12 @@ func (c *CLIChainClient) updatePayment(ctx context.Context, paymentID string, re
 		return TxResult{}, err
 	}
 	current.SettledAt = settledAt
+	if req.ApprovedBy != "" {
+		current.ApprovedBy = req.ApprovedBy
+	}
+	if req.SettledBy != "" {
+		current.SettledBy = req.SettledBy
+	}
 
 	return c.runTx(ctx,
 		"payment", "update-payment-record",
@@ -148,6 +157,9 @@ func (c *CLIChainClient) updatePayment(ctx context.Context, paymentID string, re
 		current.DebtorAgent,
 		current.CreditorAgent,
 		current.SettlementRail,
+		current.CreatedBy,
+		current.ApprovedBy,
+		current.SettledBy,
 	)
 }
 
@@ -198,6 +210,9 @@ func parsePaymentForUpdate(raw []byte) (UpdatePaymentRequest, error) {
 		DebtorAgent:       stringValue(record, "debtorAgent", "debtor_agent"),
 		CreditorAgent:     stringValue(record, "creditorAgent", "creditor_agent"),
 		SettlementRail:    stringValue(record, "settlementRail", "settlement_rail"),
+		CreatedBy:         stringValue(record, "createdBy", "created_by"),
+		ApprovedBy:        stringValue(record, "approvedBy", "approved_by"),
+		SettledBy:         stringValue(record, "settledBy", "settled_by"),
 	}, nil
 }
 

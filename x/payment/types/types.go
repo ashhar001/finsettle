@@ -23,6 +23,9 @@ const (
 	AttributeKeyDebtorAgent    = "debtor_agent"
 	AttributeKeyCreditorAgent  = "creditor_agent"
 	AttributeKeySettlementRail = "settlement_rail"
+	AttributeKeyCreatedBy      = "created_by"
+	AttributeKeyApprovedBy     = "approved_by"
+	AttributeKeySettledBy      = "settled_by"
 
 	PaymentStatusCreated   = "CREATED"
 	PaymentStatusApproved  = "APPROVED"

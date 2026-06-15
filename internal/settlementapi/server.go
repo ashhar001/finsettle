@@ -45,6 +45,10 @@ func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleRegisterParticipant(w http.ResponseWriter, r *http.Request) {
+	if _, err := requireRole(r, RoleOperator); err != nil {
+		writeError(w, http.StatusForbidden, err)
+		return
+	}
 	var req ParticipantRequest
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err)
@@ -68,6 +72,10 @@ func (s *Server) handleRegisterParticipant(w http.ResponseWriter, r *http.Reques
 }
 
 func (s *Server) handleCreateComplianceAccount(w http.ResponseWriter, r *http.Request) {
+	if _, err := requireRole(r, RoleComplianceOfficer); err != nil {
+		writeError(w, http.StatusForbidden, err)
+		return
+	}
 	var req ComplianceAccountRequest
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err)
@@ -87,6 +95,10 @@ func (s *Server) handleCreateComplianceAccount(w http.ResponseWriter, r *http.Re
 }
 
 func (s *Server) handleIssueDeposit(w http.ResponseWriter, r *http.Request) {
+	if _, err := requireRole(r, RoleTreasury); err != nil {
+		writeError(w, http.StatusForbidden, err)
+		return
+	}
 	var req DepositIssueRequest
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err)
@@ -128,6 +140,11 @@ func (s *Server) handleGetBalance(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleCreatePayment(w http.ResponseWriter, r *http.Request) {
+	principal, err := requireRole(r, RoleSettlementMaker)
+	if err != nil {
+		writeError(w, http.StatusForbidden, err)
+		return
+	}
 	var req CreatePaymentRequest
 	if err := decodeJSON(r, &req); err != nil {
 		writeError(w, http.StatusBadRequest, err)
@@ -137,6 +154,7 @@ func (s *Server) handleCreatePayment(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, err)
 		return
 	}
+	req.CreatedBy = principal.User
 
 	result, err := s.chain.CreatePayment(r.Context(), req)
 	if err != nil {
@@ -187,10 +205,48 @@ func (s *Server) handlePaymentAction(w http.ResponseWriter, r *http.Request) {
 	)
 	switch action {
 	case "approve":
+		principal, authErr := requireRole(r, RoleSettlementChecker)
+		if authErr != nil {
+			writeError(w, http.StatusForbidden, authErr)
+			return
+		}
+		req.ApprovedBy = principal.User
+		current, loadErr := s.loadPaymentForAction(r.Context(), paymentID)
+		if loadErr != nil {
+			writeError(w, http.StatusBadGateway, loadErr)
+			return
+		}
+		if current.CreatedBy == "" {
+			writeError(w, http.StatusBadRequest, errors.New("payment is missing createdBy; recreate it with the maker-checker flow"))
+			return
+		}
+		if req.ApprovedBy == current.CreatedBy {
+			writeError(w, http.StatusForbidden, errors.New("maker cannot approve their own payment"))
+			return
+		}
 		result, err = s.chain.ApprovePayment(r.Context(), paymentID, req)
 	case "settle":
+		principal, authErr := requireRole(r, RoleTreasury)
+		if authErr != nil {
+			writeError(w, http.StatusForbidden, authErr)
+			return
+		}
 		if req.SettledAt == 0 {
 			writeError(w, http.StatusBadRequest, errors.New("settledAt is required for settlement"))
+			return
+		}
+		req.SettledBy = principal.User
+		current, loadErr := s.loadPaymentForAction(r.Context(), paymentID)
+		if loadErr != nil {
+			writeError(w, http.StatusBadGateway, loadErr)
+			return
+		}
+		if current.CreatedBy == "" {
+			writeError(w, http.StatusBadRequest, errors.New("payment is missing createdBy; recreate it with the maker-checker flow"))
+			return
+		}
+		if req.SettledBy == current.CreatedBy {
+			writeError(w, http.StatusForbidden, errors.New("maker cannot settle their own payment"))
 			return
 		}
 		result, err = s.chain.SettlePayment(r.Context(), paymentID, req)
@@ -203,6 +259,14 @@ func (s *Server) handlePaymentAction(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusAccepted, result)
+}
+
+func (s *Server) loadPaymentForAction(ctx context.Context, paymentID string) (UpdatePaymentRequest, error) {
+	raw, err := s.chain.GetPayment(ctx, paymentID)
+	if err != nil {
+		return UpdatePaymentRequest{}, err
+	}
+	return parsePaymentForUpdate(raw)
 }
 
 func splitPaymentPath(path string) (paymentID string, action string, ok bool) {
@@ -237,21 +301,6 @@ func validateCreatePayment(req CreatePaymentRequest) error {
 }
 
 func validateUpdatePayment(req UpdatePaymentRequest) error {
-	if req.Sender == "" || req.Receiver == "" {
-		return errors.New("sender and receiver are required")
-	}
-	if req.Amount == 0 {
-		return errors.New("amount must be greater than zero")
-	}
-	if req.Currency == "" {
-		return errors.New("currency is required")
-	}
-	if req.InstructionID == "" || req.EndToEndID == "" || req.IdempotencyKey == "" {
-		return errors.New("instructionId, endToEndId and idempotencyKey are required")
-	}
-	if req.DebtorAgent == "" || req.CreditorAgent == "" || req.SettlementRail == "" {
-		return errors.New("debtorAgent, creditorAgent and settlementRail are required")
-	}
 	return nil
 }
 

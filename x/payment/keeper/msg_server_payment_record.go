@@ -16,7 +16,7 @@ func (k msgServer) CreatePaymentRecord(ctx context.Context, msg *types.MsgCreate
 	if _, err := k.addressCodec.StringToBytes(msg.Creator); err != nil {
 		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidAddress, fmt.Sprintf("invalid address: %s", err))
 	}
-	if err := validatePaymentRecord(msg.PaymentId, msg.Amount, msg.Currency, msg.Status, msg.InstructionId, msg.EndToEndId, msg.IdempotencyKey, msg.DebtorAgent, msg.CreditorAgent, msg.SettlementRail); err != nil {
+	if err := validatePaymentRecord(msg.PaymentId, msg.Amount, msg.Currency, msg.Status, msg.InstructionId, msg.EndToEndId, msg.IdempotencyKey, msg.DebtorAgent, msg.CreditorAgent, msg.SettlementRail, msg.CreatedBy); err != nil {
 		return nil, err
 	}
 	if msg.Status != types.PaymentStatusCreated {
@@ -24,6 +24,9 @@ func (k msgServer) CreatePaymentRecord(ctx context.Context, msg *types.MsgCreate
 	}
 	if msg.SettledAt != 0 {
 		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "settledAt must be zero for a new payment")
+	}
+	if msg.ApprovedBy != "" || msg.SettledBy != "" {
+		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "approvedBy and settledBy must be empty for a new payment")
 	}
 	if err := k.validatePaymentParties(ctx, msg.Sender, msg.Receiver, msg.Currency); err != nil {
 		return nil, err
@@ -64,6 +67,9 @@ func (k msgServer) CreatePaymentRecord(ctx context.Context, msg *types.MsgCreate
 		DebtorAgent:       msg.DebtorAgent,
 		CreditorAgent:     msg.CreditorAgent,
 		SettlementRail:    msg.SettlementRail,
+		CreatedBy:         msg.CreatedBy,
+		ApprovedBy:        msg.ApprovedBy,
+		SettledBy:         msg.SettledBy,
 	}
 
 	if err := k.PaymentRecord.Set(ctx, paymentRecord.PaymentId, paymentRecord); err != nil {
@@ -90,6 +96,9 @@ func (k msgServer) CreatePaymentRecord(ctx context.Context, msg *types.MsgCreate
 			sdk.NewAttribute(types.AttributeKeyDebtorAgent, msg.DebtorAgent),
 			sdk.NewAttribute(types.AttributeKeyCreditorAgent, msg.CreditorAgent),
 			sdk.NewAttribute(types.AttributeKeySettlementRail, msg.SettlementRail),
+			sdk.NewAttribute(types.AttributeKeyCreatedBy, msg.CreatedBy),
+			sdk.NewAttribute(types.AttributeKeyApprovedBy, msg.ApprovedBy),
+			sdk.NewAttribute(types.AttributeKeySettledBy, msg.SettledBy),
 		),
 	)
 
@@ -100,7 +109,7 @@ func (k msgServer) UpdatePaymentRecord(ctx context.Context, msg *types.MsgUpdate
 	if _, err := k.addressCodec.StringToBytes(msg.Creator); err != nil {
 		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidAddress, fmt.Sprintf("invalid signer address: %s", err))
 	}
-	if err := validatePaymentRecord(msg.PaymentId, msg.Amount, msg.Currency, msg.Status, msg.InstructionId, msg.EndToEndId, msg.IdempotencyKey, msg.DebtorAgent, msg.CreditorAgent, msg.SettlementRail); err != nil {
+	if err := validatePaymentRecord(msg.PaymentId, msg.Amount, msg.Currency, msg.Status, msg.InstructionId, msg.EndToEndId, msg.IdempotencyKey, msg.DebtorAgent, msg.CreditorAgent, msg.SettlementRail, msg.CreatedBy); err != nil {
 		return nil, err
 	}
 
@@ -124,11 +133,14 @@ func (k msgServer) UpdatePaymentRecord(ctx context.Context, msg *types.MsgUpdate
 	if err := k.validateIdempotency(ctx, msg.PaymentId, msg.IdempotencyKey); err != nil {
 		return nil, err
 	}
-	if msg.Sender != val.Sender || msg.Receiver != val.Receiver || msg.Amount != val.Amount || msg.Currency != val.Currency || msg.MetadataHash != val.MetadataHash || msg.CreatedAt != val.CreatedAt {
-		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "sender, receiver, amount, currency, metadataHash, and createdAt are immutable")
+	if msg.Sender != val.Sender || msg.Receiver != val.Receiver || msg.Amount != val.Amount || msg.Currency != val.Currency || msg.MetadataHash != val.MetadataHash || msg.CreatedAt != val.CreatedAt || msg.CreatedBy != val.CreatedBy {
+		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "sender, receiver, amount, currency, metadataHash, createdAt, and createdBy are immutable")
 	}
 	if msg.InstructionId != val.InstructionId || msg.EndToEndId != val.EndToEndId || msg.ClientReferenceId != val.ClientReferenceId || msg.IdempotencyKey != val.IdempotencyKey || msg.DebtorAgent != val.DebtorAgent || msg.CreditorAgent != val.CreditorAgent || msg.SettlementRail != val.SettlementRail {
 		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "payment instruction identifiers and agents are immutable")
+	}
+	if err := validateMakerChecker(val, msg); err != nil {
+		return nil, err
 	}
 	if !types.IsValidPaymentStatusTransition(val.Status, msg.Status) {
 		return nil, errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "invalid payment status transition")
@@ -171,6 +183,9 @@ func (k msgServer) UpdatePaymentRecord(ctx context.Context, msg *types.MsgUpdate
 		DebtorAgent:       msg.DebtorAgent,
 		CreditorAgent:     msg.CreditorAgent,
 		SettlementRail:    msg.SettlementRail,
+		CreatedBy:         msg.CreatedBy,
+		ApprovedBy:        msg.ApprovedBy,
+		SettledBy:         msg.SettledBy,
 	}
 
 	if err := k.PaymentRecord.Set(ctx, paymentRecord.PaymentId, paymentRecord); err != nil {
@@ -198,6 +213,9 @@ func (k msgServer) UpdatePaymentRecord(ctx context.Context, msg *types.MsgUpdate
 			sdk.NewAttribute(types.AttributeKeyDebtorAgent, msg.DebtorAgent),
 			sdk.NewAttribute(types.AttributeKeyCreditorAgent, msg.CreditorAgent),
 			sdk.NewAttribute(types.AttributeKeySettlementRail, msg.SettlementRail),
+			sdk.NewAttribute(types.AttributeKeyCreatedBy, msg.CreatedBy),
+			sdk.NewAttribute(types.AttributeKeyApprovedBy, msg.ApprovedBy),
+			sdk.NewAttribute(types.AttributeKeySettledBy, msg.SettledBy),
 		),
 	)
 

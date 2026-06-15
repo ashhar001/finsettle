@@ -11,6 +11,7 @@ It models how a regulated banking payment network can handle participant onboard
 - `x/compliance` module for KYC status, risk tier, and frozen account state
 - `x/deposit` module for tokenized deposit balances with available and locked funds
 - `x/payment` module for bank-grade payment lifecycle: `CREATED -> APPROVED -> SETTLED`
+- API-level RBAC and on-chain maker-checker controls for payment approval/settlement
 - ABCI++ proposal validation for malformed payment transactions
 - Settlement API for application/bank integration
 - Event indexer for audit and reconciliation
@@ -193,6 +194,19 @@ Use the dashboard:
    - `Payment moved to approved`
    - `Payment settled`
    - `Deposit settled`
+
+The dashboard sends demo RBAC principals automatically:
+
+| Action | Role |
+| --- | --- |
+| Register participant | `OPERATOR` |
+| Create compliance account | `COMPLIANCE_OFFICER` |
+| Issue tokenized deposit | `TREASURY` |
+| Create payment | `SETTLEMENT_MAKER` |
+| Approve payment | `SETTLEMENT_CHECKER` |
+| Settle payment | `TREASURY` |
+
+The chain also enforces maker-checker: the `createdBy` user cannot be the same as the `approvedBy` or `settledBy` user.
 
 ## Useful Queries
 

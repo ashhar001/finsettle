@@ -53,7 +53,7 @@ func (k Keeper) validateIdempotency(ctx context.Context, paymentID string, idemp
 	return nil
 }
 
-func validatePaymentRecord(paymentId string, amount uint64, currency string, status string, instructionID string, endToEndID string, idempotencyKey string, debtorAgent string, creditorAgent string, settlementRail string) error {
+func validatePaymentRecord(paymentId string, amount uint64, currency string, status string, instructionID string, endToEndID string, idempotencyKey string, debtorAgent string, creditorAgent string, settlementRail string, createdBy string) error {
 	if strings.TrimSpace(paymentId) == "" {
 		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "paymentId is required")
 	}
@@ -80,6 +80,48 @@ func validatePaymentRecord(paymentId string, amount uint64, currency string, sta
 	}
 	if strings.TrimSpace(settlementRail) == "" {
 		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "settlementRail is required")
+	}
+	if strings.TrimSpace(createdBy) == "" {
+		return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "createdBy is required")
+	}
+	return nil
+}
+
+func validateMakerChecker(existing types.PaymentRecord, msg *types.MsgUpdatePaymentRecord) error {
+	switch msg.Status {
+	case types.PaymentStatusApproved:
+		if strings.TrimSpace(msg.ApprovedBy) == "" {
+			return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "approvedBy is required when approving payment")
+		}
+		if msg.ApprovedBy == existing.CreatedBy {
+			return errorsmod.Wrap(sdkerrors.ErrUnauthorized, "maker cannot approve their own payment")
+		}
+		if msg.SettledBy != "" {
+			return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "settledBy must be empty before settlement")
+		}
+	case types.PaymentStatusSettled:
+		if existing.ApprovedBy == "" {
+			return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "payment must be approved before settlement")
+		}
+		if msg.ApprovedBy != existing.ApprovedBy {
+			return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "approvedBy is immutable after approval")
+		}
+		if strings.TrimSpace(msg.SettledBy) == "" {
+			return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "settledBy is required when settling payment")
+		}
+		if msg.SettledBy == existing.CreatedBy {
+			return errorsmod.Wrap(sdkerrors.ErrUnauthorized, "maker cannot settle their own payment")
+		}
+	case types.PaymentStatusCancelled, types.PaymentStatusRejected:
+		if strings.TrimSpace(msg.ApprovedBy) == "" {
+			return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "approvedBy is required when cancelling or rejecting payment")
+		}
+		if msg.ApprovedBy == existing.CreatedBy {
+			return errorsmod.Wrap(sdkerrors.ErrUnauthorized, "maker cannot cancel or reject their own payment")
+		}
+		if msg.SettledBy != "" {
+			return errorsmod.Wrap(sdkerrors.ErrInvalidRequest, "settledBy can only be set for settled payments")
+		}
 	}
 	return nil
 }

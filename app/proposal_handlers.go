@@ -71,7 +71,7 @@ func (app *App) validateProposalTx(txBz []byte) error {
 }
 
 func (app *App) validateProposalPaymentCreate(msg *paymenttypes.MsgCreatePaymentRecord) error {
-	if err := app.validateProposalPaymentFields(msg.PaymentId, msg.Sender, msg.Receiver, msg.Amount, msg.Currency, msg.Status, msg.InstructionId, msg.EndToEndId, msg.IdempotencyKey, msg.DebtorAgent, msg.CreditorAgent, msg.SettlementRail); err != nil {
+	if err := app.validateProposalPaymentFields(msg.PaymentId, msg.Sender, msg.Receiver, msg.Amount, msg.Currency, msg.Status, msg.InstructionId, msg.EndToEndId, msg.IdempotencyKey, msg.DebtorAgent, msg.CreditorAgent, msg.SettlementRail, msg.CreatedBy); err != nil {
 		return err
 	}
 	if msg.Status != paymenttypes.PaymentStatusCreated {
@@ -84,7 +84,7 @@ func (app *App) validateProposalPaymentCreate(msg *paymenttypes.MsgCreatePayment
 }
 
 func (app *App) validateProposalPaymentUpdate(msg *paymenttypes.MsgUpdatePaymentRecord) error {
-	if err := app.validateProposalPaymentFields(msg.PaymentId, msg.Sender, msg.Receiver, msg.Amount, msg.Currency, msg.Status, msg.InstructionId, msg.EndToEndId, msg.IdempotencyKey, msg.DebtorAgent, msg.CreditorAgent, msg.SettlementRail); err != nil {
+	if err := app.validateProposalPaymentFields(msg.PaymentId, msg.Sender, msg.Receiver, msg.Amount, msg.Currency, msg.Status, msg.InstructionId, msg.EndToEndId, msg.IdempotencyKey, msg.DebtorAgent, msg.CreditorAgent, msg.SettlementRail, msg.CreatedBy); err != nil {
 		return err
 	}
 	if msg.Status == paymenttypes.PaymentStatusSettled && msg.SettledAt == 0 {
@@ -96,7 +96,7 @@ func (app *App) validateProposalPaymentUpdate(msg *paymenttypes.MsgUpdatePayment
 	return nil
 }
 
-func (app *App) validateProposalPaymentFields(paymentID string, sender string, receiver string, amount uint64, currency string, status string, instructionID string, endToEndID string, idempotencyKey string, debtorAgent string, creditorAgent string, settlementRail string) error {
+func (app *App) validateProposalPaymentFields(paymentID string, sender string, receiver string, amount uint64, currency string, status string, instructionID string, endToEndID string, idempotencyKey string, debtorAgent string, creditorAgent string, settlementRail string, createdBy string) error {
 	if paymentID == "" {
 		return fmt.Errorf("paymentId is required")
 	}
@@ -129,6 +129,9 @@ func (app *App) validateProposalPaymentFields(paymentID string, sender string, r
 	}
 	if settlementRail == "" {
 		return fmt.Errorf("settlementRail is required")
+	}
+	if createdBy == "" {
+		return fmt.Errorf("createdBy is required")
 	}
 	return nil
 }

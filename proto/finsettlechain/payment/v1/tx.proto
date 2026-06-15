@@ -69,6 +69,9 @@ message MsgCreatePaymentRecord {
   string debtor_agent = 15;
   string creditor_agent = 16;
   string settlement_rail = 17;
+  string created_by = 18;
+  string approved_by = 19;
+  string settled_by = 20;
 }
 
 // MsgCreatePaymentRecordResponse defines the MsgCreatePaymentRecordResponse message.
@@ -94,6 +97,9 @@ message MsgUpdatePaymentRecord {
   string debtor_agent = 15;
   string creditor_agent = 16;
   string settlement_rail = 17;
+  string created_by = 18;
+  string approved_by = 19;
+  string settled_by = 20;
 }
 
 // MsgUpdatePaymentRecordResponse defines the MsgUpdatePaymentRecordResponse message.

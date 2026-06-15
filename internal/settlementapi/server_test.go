@@ -65,6 +65,7 @@ func TestCreatePayment(t *testing.T) {
 	body := `{"paymentId":"PAY-001","sender":"fin1sender","receiver":"fin1receiver","amount":100,"currency":"USD","metadataHash":"hash","createdAt":1,"instructionId":"INST-001","endToEndId":"E2E-001","clientReferenceId":"CLIENT-001","idempotencyKey":"IDEMP-001","debtorAgent":"BANKUS33","creditorAgent":"BANKGB22","settlementRail":"FINSETTLE"}`
 	resp := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/payments", bytes.NewBufferString(body))
+	setPrincipal(req, "payment-maker@finsettle", RoleSettlementMaker)
 
 	handler.ServeHTTP(resp, req)
 
@@ -83,6 +84,7 @@ func TestRegisterParticipant(t *testing.T) {
 	body := `{"participantId":"BANK-A","legalName":"Bank A","address":"fin1bank","role":"BANK","status":"ACTIVE","allowedCurrencies":"USD","jurisdiction":"US","createdAt":1,"updatedAt":1}`
 	resp := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/participants", bytes.NewBufferString(body))
+	setPrincipal(req, "operator@finsettle", RoleOperator)
 
 	handler.ServeHTTP(resp, req)
 
@@ -101,6 +103,7 @@ func TestIssueDeposit(t *testing.T) {
 	body := `{"owner":"fin1bank","currency":"USD","amount":1000,"updatedAt":1}`
 	resp := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/deposits/issue", bytes.NewBufferString(body))
+	setPrincipal(req, "treasury@finsettle", RoleTreasury)
 
 	handler.ServeHTTP(resp, req)
 
@@ -113,6 +116,7 @@ func TestCreatePaymentRejectsInvalidPayload(t *testing.T) {
 
 	resp := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/payments", bytes.NewBufferString(`{"paymentId":"PAY-001"}`))
+	setPrincipal(req, "payment-maker@finsettle", RoleSettlementMaker)
 
 	handler.ServeHTTP(resp, req)
 
@@ -126,11 +130,80 @@ func TestSettlePaymentRequiresSettledAt(t *testing.T) {
 	body := `{"sender":"fin1sender","receiver":"fin1receiver","amount":100,"currency":"USD","metadataHash":"hash","createdAt":1,"instructionId":"INST-001","endToEndId":"E2E-001","clientReferenceId":"CLIENT-001","idempotencyKey":"IDEMP-001","debtorAgent":"BANKUS33","creditorAgent":"BANKGB22","settlementRail":"FINSETTLE"}`
 	resp := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/payments/PAY-001/settle", bytes.NewBufferString(body))
+	setPrincipal(req, "treasury@finsettle", RoleTreasury)
 
 	handler.ServeHTTP(resp, req)
 
 	require.Equal(t, http.StatusBadRequest, resp.Code)
 	require.Contains(t, resp.Body.String(), "settledAt is required")
+}
+
+func TestApprovePaymentInjectsCheckerPrincipal(t *testing.T) {
+	handler := NewServer(fakeChainClient{
+		getPayment: func(_ context.Context, paymentID string) ([]byte, error) {
+			require.Equal(t, "PAY-001", paymentID)
+			return paymentQueryJSON("payment-maker@finsettle", "", ""), nil
+		},
+		approvePayment: func(_ context.Context, paymentID string, req UpdatePaymentRequest) (TxResult, error) {
+			require.Equal(t, "PAY-001", paymentID)
+			require.Equal(t, "payment-checker@finsettle", req.ApprovedBy)
+			return TxResult{TxHash: "approve-tx"}, nil
+		},
+	}).Routes()
+
+	resp := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/payments/PAY-001/approve", bytes.NewBufferString(`{}`))
+	setPrincipal(req, "payment-checker@finsettle", RoleSettlementChecker)
+
+	handler.ServeHTTP(resp, req)
+
+	require.Equal(t, http.StatusAccepted, resp.Code)
+	require.Contains(t, resp.Body.String(), `"txHash":"approve-tx"`)
+}
+
+func TestApprovePaymentRejectsMakerAsChecker(t *testing.T) {
+	handler := NewServer(fakeChainClient{
+		getPayment: func(_ context.Context, paymentID string) ([]byte, error) {
+			require.Equal(t, "PAY-001", paymentID)
+			return paymentQueryJSON("payment-maker@finsettle", "", ""), nil
+		},
+		approvePayment: func(context.Context, string, UpdatePaymentRequest) (TxResult, error) {
+			t.Fatal("approve should not be broadcast when maker and checker are the same principal")
+			return TxResult{}, nil
+		},
+	}).Routes()
+
+	resp := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/payments/PAY-001/approve", bytes.NewBufferString(`{}`))
+	setPrincipal(req, "payment-maker@finsettle", RoleSettlementChecker)
+
+	handler.ServeHTTP(resp, req)
+
+	require.Equal(t, http.StatusForbidden, resp.Code)
+	require.Contains(t, resp.Body.String(), "maker cannot approve their own payment")
+}
+
+func TestSettlePaymentRejectsMakerAsTreasury(t *testing.T) {
+	handler := NewServer(fakeChainClient{
+		getPayment: func(_ context.Context, paymentID string) ([]byte, error) {
+			require.Equal(t, "PAY-001", paymentID)
+			return paymentQueryJSON("payment-maker@finsettle", "payment-checker@finsettle", ""), nil
+		},
+		settlePayment: func(context.Context, string, UpdatePaymentRequest) (TxResult, error) {
+			t.Fatal("settle should not be broadcast when maker and settler are the same principal")
+			return TxResult{}, nil
+		},
+	}).Routes()
+
+	body := `{"settledAt":2}`
+	resp := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/payments/PAY-001/settle", bytes.NewBufferString(body))
+	setPrincipal(req, "payment-maker@finsettle", RoleTreasury)
+
+	handler.ServeHTTP(resp, req)
+
+	require.Equal(t, http.StatusForbidden, resp.Code)
+	require.Contains(t, resp.Body.String(), "maker cannot settle their own payment")
 }
 
 func TestGetPaymentReturnsRawChainJSON(t *testing.T) {
@@ -177,9 +250,53 @@ func TestChainErrorMapsToBadGateway(t *testing.T) {
 	body := `{"address":"fin1account","kycStatus":"APPROVED","riskTier":"LOW","isFrozen":false,"updatedAt":1}`
 	resp := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/compliance/accounts", bytes.NewBufferString(body))
+	setPrincipal(req, "compliance@finsettle", RoleComplianceOfficer)
 
 	handler.ServeHTTP(resp, req)
 
 	require.Equal(t, http.StatusBadGateway, resp.Code)
 	require.Contains(t, resp.Body.String(), "node unavailable")
+}
+
+func TestRBACRejectsWrongRole(t *testing.T) {
+	handler := NewServer(fakeChainClient{}).Routes()
+
+	body := `{"owner":"fin1bank","currency":"USD","amount":1000,"updatedAt":1}`
+	resp := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/deposits/issue", bytes.NewBufferString(body))
+	setPrincipal(req, "payment-maker@finsettle", RoleSettlementMaker)
+
+	handler.ServeHTTP(resp, req)
+
+	require.Equal(t, http.StatusForbidden, resp.Code)
+	require.Contains(t, resp.Body.String(), "not authorized")
+}
+
+func setPrincipal(req *http.Request, user string, role string) {
+	req.Header.Set("X-FinSettle-User", user)
+	req.Header.Set("X-FinSettle-Role", role)
+}
+
+func paymentQueryJSON(createdBy string, approvedBy string, settledBy string) []byte {
+	return []byte(`{
+		"payment_record": {
+			"sender": "fin1sender",
+			"receiver": "fin1receiver",
+			"amount": "100",
+			"currency": "USD",
+			"metadata_hash": "invoice-hash",
+			"created_at": "1",
+			"settled_at": "0",
+			"instruction_id": "INST-001",
+			"end_to_end_id": "E2E-001",
+			"client_reference_id": "CLIENT-001",
+			"idempotency_key": "IDEMP-001",
+			"debtor_agent": "BANKUS33",
+			"creditor_agent": "BANKGB22",
+			"settlement_rail": "FINSETTLE",
+			"created_by": "` + createdBy + `",
+			"approved_by": "` + approvedBy + `",
+			"settled_by": "` + settledBy + `"
+		}
+	}`)
 }

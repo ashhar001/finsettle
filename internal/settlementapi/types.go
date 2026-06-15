@@ -42,6 +42,9 @@ type CreatePaymentRequest struct {
 	DebtorAgent       string `json:"debtorAgent"`
 	CreditorAgent     string `json:"creditorAgent"`
 	SettlementRail    string `json:"settlementRail"`
+	CreatedBy         string `json:"createdBy"`
+	ApprovedBy        string `json:"approvedBy"`
+	SettledBy         string `json:"settledBy"`
 }
 
 type UpdatePaymentRequest struct {
@@ -59,6 +62,9 @@ type UpdatePaymentRequest struct {
 	DebtorAgent       string `json:"debtorAgent"`
 	CreditorAgent     string `json:"creditorAgent"`
 	SettlementRail    string `json:"settlementRail"`
+	CreatedBy         string `json:"createdBy"`
+	ApprovedBy        string `json:"approvedBy"`
+	SettledBy         string `json:"settledBy"`
 }
 
 type TxResult struct {

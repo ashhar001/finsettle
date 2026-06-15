@@ -36,6 +36,30 @@ func validCreatePayment(creator string, sender string, receiver string, paymentI
 		DebtorAgent:       "BANKUS33",
 		CreditorAgent:     "BANKGB22",
 		SettlementRail:    "FINSETTLE",
+		CreatedBy:         "payment-maker@finsettle",
+	}
+}
+
+func validUpdatePayment(creator string, expected *types.MsgCreatePaymentRecord, status string) *types.MsgUpdatePaymentRecord {
+	return &types.MsgUpdatePaymentRecord{
+		Creator:           creator,
+		PaymentId:         expected.PaymentId,
+		Sender:            expected.Sender,
+		Receiver:          expected.Receiver,
+		Amount:            expected.Amount,
+		Currency:          expected.Currency,
+		Status:            status,
+		MetadataHash:      expected.MetadataHash,
+		CreatedAt:         expected.CreatedAt,
+		InstructionId:     expected.InstructionId,
+		EndToEndId:        expected.EndToEndId,
+		ClientReferenceId: expected.ClientReferenceId,
+		IdempotencyKey:    expected.IdempotencyKey,
+		DebtorAgent:       expected.DebtorAgent,
+		CreditorAgent:     expected.CreditorAgent,
+		SettlementRail:    expected.SettlementRail,
+		CreatedBy:         expected.CreatedBy,
+		ApprovedBy:        "payment-checker@finsettle",
 	}
 }
 
@@ -85,129 +109,58 @@ func TestPaymentRecordMsgServerUpdate(t *testing.T) {
 	}{
 		{
 			desc: "invalid address",
-			request: &types.MsgUpdatePaymentRecord{Creator: "invalid",
-				PaymentId:         expected.PaymentId,
-				Sender:            sender,
-				Receiver:          receiver,
-				Amount:            expected.Amount,
-				Currency:          expected.Currency,
-				Status:            types.PaymentStatusApproved,
-				MetadataHash:      expected.MetadataHash,
-				CreatedAt:         expected.CreatedAt,
-				InstructionId:     expected.InstructionId,
-				EndToEndId:        expected.EndToEndId,
-				ClientReferenceId: expected.ClientReferenceId,
-				IdempotencyKey:    expected.IdempotencyKey,
-				DebtorAgent:       expected.DebtorAgent,
-				CreditorAgent:     expected.CreditorAgent,
-				SettlementRail:    expected.SettlementRail,
-			},
+			request: func() *types.MsgUpdatePaymentRecord {
+				msg := validUpdatePayment("invalid", expected, types.PaymentStatusApproved)
+				return msg
+			}(),
 			err: sdkerrors.ErrInvalidAddress,
 		},
 		{
-			desc: "unauthorized",
-			request: &types.MsgUpdatePaymentRecord{Creator: unauthorizedAddr,
-				PaymentId:         expected.PaymentId,
-				Sender:            sender,
-				Receiver:          receiver,
-				Amount:            expected.Amount,
-				Currency:          expected.Currency,
-				Status:            types.PaymentStatusApproved,
-				MetadataHash:      expected.MetadataHash,
-				CreatedAt:         expected.CreatedAt,
-				InstructionId:     expected.InstructionId,
-				EndToEndId:        expected.EndToEndId,
-				ClientReferenceId: expected.ClientReferenceId,
-				IdempotencyKey:    expected.IdempotencyKey,
-				DebtorAgent:       expected.DebtorAgent,
-				CreditorAgent:     expected.CreditorAgent,
-				SettlementRail:    expected.SettlementRail,
-			},
-			err: sdkerrors.ErrUnauthorized,
+			desc:    "unauthorized",
+			request: validUpdatePayment(unauthorizedAddr, expected, types.PaymentStatusApproved),
+			err:     sdkerrors.ErrUnauthorized,
 		},
 		{
 			desc: "key not found",
-			request: &types.MsgUpdatePaymentRecord{Creator: creator,
-				PaymentId:         "missing-payment",
-				Sender:            sender,
-				Receiver:          receiver,
-				Amount:            expected.Amount,
-				Currency:          expected.Currency,
-				Status:            types.PaymentStatusApproved,
-				MetadataHash:      expected.MetadataHash,
-				CreatedAt:         expected.CreatedAt,
-				InstructionId:     expected.InstructionId,
-				EndToEndId:        expected.EndToEndId,
-				ClientReferenceId: expected.ClientReferenceId,
-				IdempotencyKey:    "IDEMP-missing-payment",
-				DebtorAgent:       expected.DebtorAgent,
-				CreditorAgent:     expected.CreditorAgent,
-				SettlementRail:    expected.SettlementRail,
-			},
+			request: func() *types.MsgUpdatePaymentRecord {
+				msg := validUpdatePayment(creator, expected, types.PaymentStatusApproved)
+				msg.PaymentId = "missing-payment"
+				msg.IdempotencyKey = "IDEMP-missing-payment"
+				return msg
+			}(),
 			err: sdkerrors.ErrKeyNotFound,
 		},
 		{
 			desc: "immutable amount changed",
-			request: &types.MsgUpdatePaymentRecord{Creator: creator,
-				PaymentId:         expected.PaymentId,
-				Sender:            sender,
-				Receiver:          receiver,
-				Amount:            expected.Amount + 1,
-				Currency:          expected.Currency,
-				Status:            types.PaymentStatusApproved,
-				MetadataHash:      expected.MetadataHash,
-				CreatedAt:         expected.CreatedAt,
-				InstructionId:     expected.InstructionId,
-				EndToEndId:        expected.EndToEndId,
-				ClientReferenceId: expected.ClientReferenceId,
-				IdempotencyKey:    expected.IdempotencyKey,
-				DebtorAgent:       expected.DebtorAgent,
-				CreditorAgent:     expected.CreditorAgent,
-				SettlementRail:    expected.SettlementRail,
-			},
+			request: func() *types.MsgUpdatePaymentRecord {
+				msg := validUpdatePayment(creator, expected, types.PaymentStatusApproved)
+				msg.Amount = expected.Amount + 1
+				return msg
+			}(),
 			err: sdkerrors.ErrInvalidRequest,
 		},
 		{
 			desc: "cannot settle directly from created",
-			request: &types.MsgUpdatePaymentRecord{Creator: creator,
-				PaymentId:         expected.PaymentId,
-				Sender:            sender,
-				Receiver:          receiver,
-				Amount:            expected.Amount,
-				Currency:          expected.Currency,
-				Status:            types.PaymentStatusSettled,
-				MetadataHash:      expected.MetadataHash,
-				CreatedAt:         expected.CreatedAt,
-				SettledAt:         2,
-				InstructionId:     expected.InstructionId,
-				EndToEndId:        expected.EndToEndId,
-				ClientReferenceId: expected.ClientReferenceId,
-				IdempotencyKey:    expected.IdempotencyKey,
-				DebtorAgent:       expected.DebtorAgent,
-				CreditorAgent:     expected.CreditorAgent,
-				SettlementRail:    expected.SettlementRail,
-			},
+			request: func() *types.MsgUpdatePaymentRecord {
+				msg := validUpdatePayment(creator, expected, types.PaymentStatusSettled)
+				msg.SettledAt = 2
+				msg.SettledBy = "treasury-settler@finsettle"
+				return msg
+			}(),
 			err: sdkerrors.ErrInvalidRequest,
 		},
 		{
-			desc: "completed",
-			request: &types.MsgUpdatePaymentRecord{Creator: creator,
-				PaymentId:         expected.PaymentId,
-				Sender:            sender,
-				Receiver:          receiver,
-				Amount:            expected.Amount,
-				Currency:          expected.Currency,
-				Status:            types.PaymentStatusApproved,
-				MetadataHash:      expected.MetadataHash,
-				CreatedAt:         expected.CreatedAt,
-				InstructionId:     expected.InstructionId,
-				EndToEndId:        expected.EndToEndId,
-				ClientReferenceId: expected.ClientReferenceId,
-				IdempotencyKey:    expected.IdempotencyKey,
-				DebtorAgent:       expected.DebtorAgent,
-				CreditorAgent:     expected.CreditorAgent,
-				SettlementRail:    expected.SettlementRail,
-			},
+			desc: "maker cannot approve",
+			request: func() *types.MsgUpdatePaymentRecord {
+				msg := validUpdatePayment(creator, expected, types.PaymentStatusApproved)
+				msg.ApprovedBy = expected.CreatedBy
+				return msg
+			}(),
+			err: sdkerrors.ErrUnauthorized,
+		},
+		{
+			desc:    "completed",
+			request: validUpdatePayment(creator, expected, types.PaymentStatusApproved),
 		},
 	}
 	for _, tc := range tests {

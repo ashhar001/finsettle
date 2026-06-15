@@ -29,7 +29,7 @@ flowchart LR
 - `x/deposit`: on-chain tokenized deposit ledger. It tracks available and locked balances per owner/currency.
 - `x/payment`: on-chain payment lifecycle. It validates participant/compliance state, locks sender funds on create, releases on cancel/reject, and transfers locked funds on settlement.
 - `app/proposal_handlers.go`: ABCI++ proposal validation. It filters or rejects structurally invalid payment transactions before block execution.
-- `internal/settlementapi`: off-chain Go API layer. Banks call this instead of directly using the chain CLI.
+- `internal/settlementapi`: off-chain Go API layer. Banks call this instead of directly using the chain CLI. It enforces demo RBAC through `X-FinSettle-User` and `X-FinSettle-Role` headers.
 - `cmd/settlement-api`: runnable API process for local integration testing.
 - `internal/eventindexer`: off-chain event indexer. It polls CometBFT RPC, extracts payment/compliance events, and persists them.
 - `cmd/event-indexer`: runnable audit/reconciliation service.
@@ -92,6 +92,22 @@ sequenceDiagram
     Chain-->>I: participant/deposit/payment events
 ```
 
+## Banking Controls
+
+- RBAC at the API boundary:
+  - `OPERATOR` registers participants.
+  - `COMPLIANCE_OFFICER` creates compliance accounts.
+  - `TREASURY` issues deposits and settles payments.
+  - `SETTLEMENT_MAKER` creates payment instructions.
+  - `SETTLEMENT_CHECKER` approves payment instructions.
+- Maker-checker on-chain:
+  - `createdBy` is stored when a payment is created.
+  - `approvedBy` must be different from `createdBy`.
+  - `settledBy` must be different from `createdBy`.
+  - These actors are emitted in payment audit events.
+
+For a real bank deployment, these headers would be derived from JWT/OIDC identity and mapped to enterprise IAM groups.
+
 ## Local Run
 
 Start the chain:
@@ -117,6 +133,8 @@ Create compliance accounts:
 ```bash
 curl -X POST http://localhost:8080/compliance/accounts \
   -H 'Content-Type: application/json' \
+  -H 'X-FinSettle-User: compliance-officer@finsettle' \
+  -H 'X-FinSettle-Role: COMPLIANCE_OFFICER' \
   -d '{"address":"<alice_address>","kycStatus":"APPROVED","riskTier":"LOW","isFrozen":false,"updatedAt":1}'
 ```
 
@@ -125,10 +143,14 @@ Register participants:
 ```bash
 curl -X POST http://localhost:8080/participants \
   -H 'Content-Type: application/json' \
+  -H 'X-FinSettle-User: platform-operator@finsettle' \
+  -H 'X-FinSettle-Role: OPERATOR' \
   -d '{"participantId":"BANK-ALICE","legalName":"Bank Alice","address":"<alice_address>","role":"BANK","status":"ACTIVE","allowedCurrencies":"USD,EUR","jurisdiction":"US","createdAt":1,"updatedAt":1}'
 
 curl -X POST http://localhost:8080/participants \
   -H 'Content-Type: application/json' \
+  -H 'X-FinSettle-User: platform-operator@finsettle' \
+  -H 'X-FinSettle-Role: OPERATOR' \
   -d '{"participantId":"BANK-BOB","legalName":"Bank Bob","address":"<bob_address>","role":"BANK","status":"ACTIVE","allowedCurrencies":"USD,EUR","jurisdiction":"US","createdAt":1,"updatedAt":1}'
 ```
 
@@ -137,6 +159,8 @@ Issue tokenized deposit:
 ```bash
 curl -X POST http://localhost:8080/deposits/issue \
   -H 'Content-Type: application/json' \
+  -H 'X-FinSettle-User: treasury-operator@finsettle' \
+  -H 'X-FinSettle-Role: TREASURY' \
   -d '{"owner":"<alice_address>","currency":"USD","amount":1000,"updatedAt":1}'
 ```
 
@@ -145,6 +169,8 @@ Create a payment:
 ```bash
 curl -X POST http://localhost:8080/payments \
   -H 'Content-Type: application/json' \
+  -H 'X-FinSettle-User: payment-maker@finsettle' \
+  -H 'X-FinSettle-Role: SETTLEMENT_MAKER' \
   -d '{"paymentId":"PAY-001","sender":"<alice_address>","receiver":"<bob_address>","amount":100,"currency":"USD","metadataHash":"invoice-hash","createdAt":1,"instructionId":"INST-PAY-001","endToEndId":"E2E-PAY-001","clientReferenceId":"CLIENT-PAY-001","idempotencyKey":"IDEMP-PAY-001","debtorAgent":"BANKUS33","creditorAgent":"BANKGB22","settlementRail":"FINSETTLE"}'
 ```
 
@@ -153,7 +179,9 @@ Approve a payment:
 ```bash
 curl -X POST http://localhost:8080/payments/PAY-001/approve \
   -H 'Content-Type: application/json' \
-  -d '{"sender":"<alice_address>","receiver":"<bob_address>","amount":100,"currency":"USD","metadataHash":"invoice-hash","createdAt":1,"instructionId":"INST-PAY-001","endToEndId":"E2E-PAY-001","clientReferenceId":"CLIENT-PAY-001","idempotencyKey":"IDEMP-PAY-001","debtorAgent":"BANKUS33","creditorAgent":"BANKGB22","settlementRail":"FINSETTLE"}'
+  -H 'X-FinSettle-User: payment-checker@finsettle' \
+  -H 'X-FinSettle-Role: SETTLEMENT_CHECKER' \
+  -d '{}'
 ```
 
 Settle a payment:
@@ -161,7 +189,9 @@ Settle a payment:
 ```bash
 curl -X POST http://localhost:8080/payments/PAY-001/settle \
   -H 'Content-Type: application/json' \
-  -d '{"sender":"<alice_address>","receiver":"<bob_address>","amount":100,"currency":"USD","metadataHash":"invoice-hash","createdAt":1,"settledAt":2,"instructionId":"INST-PAY-001","endToEndId":"E2E-PAY-001","clientReferenceId":"CLIENT-PAY-001","idempotencyKey":"IDEMP-PAY-001","debtorAgent":"BANKUS33","creditorAgent":"BANKGB22","settlementRail":"FINSETTLE"}'
+  -H 'X-FinSettle-User: treasury-settler@finsettle' \
+  -H 'X-FinSettle-Role: TREASURY' \
+  -d '{"settledAt":2}'
 ```
 
 Query a payment:
