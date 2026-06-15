@@ -7,3 +7,5 @@ release/
 *.dot
 *.log
 *.ign
+.finsettle-indexer-demo/
+.finsettle-indexer-test/
