@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Go tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "stable"
+          check-latest: true
+          cache: true
+
+      - name: Run unit tests
+        run: go test ./...
+
+  build:
+    name: Chain build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Build chain binary
+        uses: ignite/cli/actions/cli@main
+        with:
+          args: chain build --yes
+        env:
+          DO_NOT_TRACK: 1
+          GOFLAGS: "-buildvcs=false"
