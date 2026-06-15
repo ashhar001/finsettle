@@ -454,13 +454,20 @@ td {
 }
 
 .status-settled,
+.status-active,
 .status-ok {
   background: #e7f7ec;
   color: var(--green);
 }
 
+.status-pending {
+  background: #fff4df;
+  color: var(--gold);
+}
+
 .status-rejected,
 .status-cancelled,
+.status-suspended,
 .status-error {
   background: #fde8e7;
   color: var(--red);
@@ -500,7 +507,7 @@ td {
   }
 
   .nav-tabs {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .sidebar-status {

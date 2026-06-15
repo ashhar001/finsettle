@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package finsettlechain.participant.v1;
+
+import "amino/amino.proto";
+import "finsettlechain/participant/v1/params.proto";
+import "finsettlechain/participant/v1/participant_record.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/participant/types";
+
+// GenesisState defines the participant module's genesis state.
+message GenesisState {
+  // params defines all the parameters of the module.
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+  repeated ParticipantRecord participant_record_map = 2 [(gogoproto.nullable) = false];
+}

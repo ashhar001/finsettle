@@ -11,6 +11,16 @@ type ComplianceKeeper interface {
 	IsAccountApproved(context.Context, string) error
 }
 
+type ParticipantKeeper interface {
+	IsParticipantActive(context.Context, string, string) error
+}
+
+type DepositKeeper interface {
+	LockFunds(context.Context, string, string, uint64, string, uint64) error
+	ReleaseFunds(context.Context, string, string, uint64, string, uint64) error
+	SettleLockedFunds(context.Context, string, string, string, uint64, string, uint64) error
+}
+
 // AuthKeeper defines the expected interface for the Auth module.
 type AuthKeeper interface {
 	AddressCodec() address.Codec

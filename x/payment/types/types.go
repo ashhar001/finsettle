@@ -16,6 +16,13 @@ const (
 	AttributeKeyMetadataHash   = "metadata_hash"
 	AttributeKeyCreatedAt      = "created_at"
 	AttributeKeySettledAt      = "settled_at"
+	AttributeKeyInstructionID  = "instruction_id"
+	AttributeKeyEndToEndID     = "end_to_end_id"
+	AttributeKeyClientRefID    = "client_reference_id"
+	AttributeKeyIdempotencyKey = "idempotency_key"
+	AttributeKeyDebtorAgent    = "debtor_agent"
+	AttributeKeyCreditorAgent  = "creditor_agent"
+	AttributeKeySettlementRail = "settlement_rail"
 
 	PaymentStatusCreated   = "CREATED"
 	PaymentStatusApproved  = "APPROVED"

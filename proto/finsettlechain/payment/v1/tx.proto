@@ -62,6 +62,13 @@ message MsgCreatePaymentRecord {
   string metadata_hash = 8;
   uint64 created_at = 9;
   uint64 settled_at = 10;
+  string instruction_id = 11;
+  string end_to_end_id = 12;
+  string client_reference_id = 13;
+  string idempotency_key = 14;
+  string debtor_agent = 15;
+  string creditor_agent = 16;
+  string settlement_rail = 17;
 }
 
 // MsgCreatePaymentRecordResponse defines the MsgCreatePaymentRecordResponse message.
@@ -80,6 +87,13 @@ message MsgUpdatePaymentRecord {
   string metadata_hash = 8;
   uint64 created_at = 9;
   uint64 settled_at = 10;
+  string instruction_id = 11;
+  string end_to_end_id = 12;
+  string client_reference_id = 13;
+  string idempotency_key = 14;
+  string debtor_agent = 15;
+  string creditor_agent = 16;
+  string settlement_rail = 17;
 }
 
 // MsgUpdatePaymentRecordResponse defines the MsgUpdatePaymentRecordResponse message.

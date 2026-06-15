@@ -2,17 +2,19 @@
 
 FinSettle Chain is a production-style blockchain settlement demo built with **Go, Cosmos SDK, CometBFT, and ABCI++**.
 
-It models how a regulated banking payment network can handle compliance checks, payment lifecycle management, audit events, and operational visibility on a custom blockchain.
+It models how a regulated banking payment network can handle participant onboarding, tokenized deposit issuance, compliance checks, locked liquidity, payment settlement, audit events, and operational visibility on a custom blockchain.
 
 ## What It Includes
 
 - Cosmos SDK blockchain with custom modules
+- `x/participant` module for permissioned bank/fintech participant registry
 - `x/compliance` module for KYC status, risk tier, and frozen account state
-- `x/payment` module for payment lifecycle: `CREATED -> APPROVED -> SETTLED`
+- `x/deposit` module for tokenized deposit balances with available and locked funds
+- `x/payment` module for bank-grade payment lifecycle: `CREATED -> APPROVED -> SETTLED`
 - ABCI++ proposal validation for malformed payment transactions
 - Settlement API for application/bank integration
 - Event indexer for audit and reconciliation
-- Operations dashboard for compliance, payments, and audit events
+- Operations dashboard for participants, deposits, compliance, payments, and audit events
 - GKE-oriented production architecture notes
 
 ## Architecture
@@ -23,7 +25,9 @@ flowchart LR
     Dashboard --> Indexer["Event Indexer<br/>localhost:8081"]
 
     SettlementAPI --> Chain["FinSettle Chain<br/>Cosmos SDK"]
+    Chain --> Participant["x/participant"]
     Chain --> Compliance["x/compliance"]
+    Chain --> Deposit["x/deposit"]
     Chain --> Payment["x/payment"]
     Chain --> ABCI["ABCI++ Proposal Handlers"]
 
@@ -129,33 +133,66 @@ http://localhost:8090
 
 Use the dashboard:
 
-1. Go to **Compliance**.
-2. Create compliance account for Alice:
+1. Go to **Participants**.
+2. Register Alice as participant:
+   - participant ID: `BANK-ALICE`
+   - legal name: `Bank Alice`
+   - address: `$ALICE`
+   - role: `BANK`
+   - status: `ACTIVE`
+   - allowed currencies: `USD,EUR`
+   - jurisdiction: `US`
+3. Register Bob as participant:
+   - participant ID: `BANK-BOB`
+   - legal name: `Bank Bob`
+   - address: `$BOB`
+   - role: `BANK`
+   - status: `ACTIVE`
+   - allowed currencies: `USD,EUR`
+   - jurisdiction: `US`
+4. Go to **Compliance**.
+5. Create compliance account for Alice:
    - address: `$ALICE`
    - KYC: `APPROVED`
    - risk: `LOW`
    - frozen: `false`
-3. Create compliance account for Bob:
+6. Create compliance account for Bob:
    - address: `$BOB`
    - KYC: `APPROVED`
    - risk: `LOW`
    - frozen: `false`
-4. Go to **Payments**.
-5. Create payment:
+7. Go to **Deposits**.
+8. Issue tokenized deposit to Alice:
+   - owner: `$ALICE`
+   - amount: `1000`
+   - currency: `USD`
+9. Go to **Payments**.
+10. Create payment:
    - payment ID: `PAY-DEMO-001`
    - sender: `$ALICE`
    - receiver: `$BOB`
-   - amount: `1000`
+   - amount: `100`
    - currency: `USD`
    - metadata hash: `invoice-demo-hash`
-6. Approve the payment.
-7. Settle the payment.
-8. Go to **Audit Events**.
-9. Verify:
+   - instruction ID: `INST-PAY-DEMO-001`
+   - end-to-end ID: `E2E-PAY-DEMO-001`
+   - idempotency key: `IDEMP-PAY-DEMO-001`
+   - debtor agent: `BANKUS33`
+   - creditor agent: `BANKGB22`
+   - settlement rail: `FINSETTLE`
+11. Verify Alice's deposit moved from available to locked.
+12. Approve the payment.
+13. Settle the payment.
+14. Go to **Audit Events**.
+15. Verify:
+   - `Participant registered`
    - `Compliance account created`
+   - `Deposit issued`
    - `Payment created`
+   - `Funds locked`
    - `Payment moved to approved`
    - `Payment settled`
+   - `Deposit settled`
 
 ## Useful Queries
 
@@ -169,6 +206,18 @@ Query payment state:
 
 ```bash
 finsettle-chaind query payment get-payment-record PAY-DEMO-001
+```
+
+Query participant:
+
+```bash
+finsettle-chaind query participant get-participant-record BANK-ALICE
+```
+
+Query tokenized deposit balance:
+
+```bash
+finsettle-chaind query deposit get-deposit-balance "$ALICE|USD"
 ```
 
 Query indexed events:
@@ -200,7 +249,7 @@ If the dashboard shows old events or stops updating, reset the indexer data and 
 | Service | Port | Purpose |
 | --- | --- | --- |
 | CometBFT RPC | `26657` | Chain status, blocks, block results |
-| Settlement API | `8080` | Payment/compliance write API |
+| Settlement API | `8080` | Participant/deposit/payment/compliance write API |
 | Event Indexer | `8081` | Audit event read API |
 | Dashboard | `8090` | Operations UI |
 
@@ -221,4 +270,3 @@ See:
 ```text
 docs/finsettle-architecture.md
 ```
-

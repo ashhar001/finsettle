@@ -41,15 +41,15 @@ func (am AppModule) AutoCLIOptions() *autocliv1.ModuleOptions {
 				},
 				{
 					RpcMethod:      "CreatePaymentRecord",
-					Use:            "create-payment-record [payment_id] [sender] [receiver] [amount] [currency] [status] [metadata-hash] [created-at] [settled-at]",
+					Use:            "create-payment-record [payment_id] [sender] [receiver] [amount] [currency] [status] [metadata-hash] [created-at] [settled-at] [instruction-id] [end-to-end-id] [client-reference-id] [idempotency-key] [debtor-agent] [creditor-agent] [settlement-rail]",
 					Short:          "Create a new paymentRecord",
-					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "payment_id"}, {ProtoField: "sender"}, {ProtoField: "receiver"}, {ProtoField: "amount"}, {ProtoField: "currency"}, {ProtoField: "status"}, {ProtoField: "metadata_hash"}, {ProtoField: "created_at"}, {ProtoField: "settled_at"}},
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "payment_id"}, {ProtoField: "sender"}, {ProtoField: "receiver"}, {ProtoField: "amount"}, {ProtoField: "currency"}, {ProtoField: "status"}, {ProtoField: "metadata_hash"}, {ProtoField: "created_at"}, {ProtoField: "settled_at"}, {ProtoField: "instruction_id"}, {ProtoField: "end_to_end_id"}, {ProtoField: "client_reference_id"}, {ProtoField: "idempotency_key"}, {ProtoField: "debtor_agent"}, {ProtoField: "creditor_agent"}, {ProtoField: "settlement_rail"}},
 				},
 				{
 					RpcMethod:      "UpdatePaymentRecord",
-					Use:            "update-payment-record [payment_id] [sender] [receiver] [amount] [currency] [status] [metadata-hash] [created-at] [settled-at]",
+					Use:            "update-payment-record [payment_id] [sender] [receiver] [amount] [currency] [status] [metadata-hash] [created-at] [settled-at] [instruction-id] [end-to-end-id] [client-reference-id] [idempotency-key] [debtor-agent] [creditor-agent] [settlement-rail]",
 					Short:          "Update paymentRecord",
-					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "payment_id"}, {ProtoField: "sender"}, {ProtoField: "receiver"}, {ProtoField: "amount"}, {ProtoField: "currency"}, {ProtoField: "status"}, {ProtoField: "metadata_hash"}, {ProtoField: "created_at"}, {ProtoField: "settled_at"}},
+					PositionalArgs: []*autocliv1.PositionalArgDescriptor{{ProtoField: "payment_id"}, {ProtoField: "sender"}, {ProtoField: "receiver"}, {ProtoField: "amount"}, {ProtoField: "currency"}, {ProtoField: "status"}, {ProtoField: "metadata_hash"}, {ProtoField: "created_at"}, {ProtoField: "settled_at"}, {ProtoField: "instruction_id"}, {ProtoField: "end_to_end_id"}, {ProtoField: "client_reference_id"}, {ProtoField: "idempotency_key"}, {ProtoField: "debtor_agent"}, {ProtoField: "creditor_agent"}, {ProtoField: "settlement_rail"}},
 				},
 				{
 					RpcMethod:      "DeletePaymentRecord",

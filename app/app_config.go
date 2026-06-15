@@ -38,8 +38,12 @@ import (
 	upgradetypes "cosmossdk.io/x/upgrade/types"
 	_ "github.com/asharansari/finsettle-chain/x/compliance/module"
 	compliancemoduletypes "github.com/asharansari/finsettle-chain/x/compliance/types"
+	_ "github.com/asharansari/finsettle-chain/x/deposit/module"
+	depositmoduletypes "github.com/asharansari/finsettle-chain/x/deposit/types"
 	_ "github.com/asharansari/finsettle-chain/x/finsettlechain/module"
 	finsettlechainmoduletypes "github.com/asharansari/finsettle-chain/x/finsettlechain/types"
+	_ "github.com/asharansari/finsettle-chain/x/participant/module"
+	participantmoduletypes "github.com/asharansari/finsettle-chain/x/participant/types"
 	_ "github.com/asharansari/finsettle-chain/x/payment/module"
 	paymentmoduletypes "github.com/asharansari/finsettle-chain/x/payment/types"
 	"github.com/cosmos/cosmos-sdk/runtime"
@@ -128,14 +132,14 @@ var (
 						// ibc modules
 						ibcexported.ModuleName,
 						// chain modules
-						finsettlechainmoduletypes.ModuleName, compliancemoduletypes.ModuleName, paymentmoduletypes.ModuleName},
+						finsettlechainmoduletypes.ModuleName, compliancemoduletypes.ModuleName, paymentmoduletypes.ModuleName, participantmoduletypes.ModuleName, depositmoduletypes.ModuleName},
 					EndBlockers: []string{
 						govtypes.ModuleName,
 						stakingtypes.ModuleName,
 						feegrant.ModuleName,
 						group.ModuleName,
 						// chain modules
-						finsettlechainmoduletypes.ModuleName, compliancemoduletypes.ModuleName, paymentmoduletypes.ModuleName},
+						finsettlechainmoduletypes.ModuleName, compliancemoduletypes.ModuleName, paymentmoduletypes.ModuleName, participantmoduletypes.ModuleName, depositmoduletypes.ModuleName},
 					// The following is mostly only needed when ModuleName != StoreKey name.
 					OverrideStoreKeys: []*runtimev1alpha1.StoreKeyConfig{
 						{
@@ -170,7 +174,7 @@ var (
 						ibctransfertypes.ModuleName,
 						icatypes.ModuleName,
 						// chain modules
-						finsettlechainmoduletypes.ModuleName, compliancemoduletypes.ModuleName, paymentmoduletypes.ModuleName},
+						finsettlechainmoduletypes.ModuleName, compliancemoduletypes.ModuleName, paymentmoduletypes.ModuleName, participantmoduletypes.ModuleName, depositmoduletypes.ModuleName},
 				}),
 			},
 			{
@@ -274,6 +278,12 @@ var (
 			}, {
 				Name:   paymentmoduletypes.ModuleName,
 				Config: appconfig.WrapAny(&paymentmoduletypes.Module{}),
+			}, {
+				Name:   participantmoduletypes.ModuleName,
+				Config: appconfig.WrapAny(&participantmoduletypes.Module{}),
+			}, {
+				Name:   depositmoduletypes.ModuleName,
+				Config: appconfig.WrapAny(&depositmoduletypes.Module{}),
 			}},
 	})
 )

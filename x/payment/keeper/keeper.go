@@ -22,9 +22,11 @@ type Keeper struct {
 	Schema collections.Schema
 	Params collections.Item[types.Params]
 
-	complianceKeeper types.ComplianceKeeper
-	bankKeeper       types.BankKeeper
-	PaymentRecord    collections.Map[string, types.PaymentRecord]
+	complianceKeeper  types.ComplianceKeeper
+	participantKeeper types.ParticipantKeeper
+	depositKeeper     types.DepositKeeper
+	bankKeeper        types.BankKeeper
+	PaymentRecord     collections.Map[string, types.PaymentRecord]
 }
 
 func NewKeeper(
@@ -34,6 +36,8 @@ func NewKeeper(
 	authority []byte,
 
 	complianceKeeper types.ComplianceKeeper,
+	participantKeeper types.ParticipantKeeper,
+	depositKeeper types.DepositKeeper,
 	bankKeeper types.BankKeeper,
 ) Keeper {
 	if _, err := addressCodec.BytesToString(authority); err != nil {
@@ -48,10 +52,12 @@ func NewKeeper(
 		addressCodec: addressCodec,
 		authority:    authority,
 
-		complianceKeeper: complianceKeeper,
-		bankKeeper:       bankKeeper,
-		Params:           collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
-		PaymentRecord:    collections.NewMap(sb, types.PaymentRecordKey, "paymentRecord", collections.StringKey, codec.CollValue[types.PaymentRecord](cdc))}
+		complianceKeeper:  complianceKeeper,
+		participantKeeper: participantKeeper,
+		depositKeeper:     depositKeeper,
+		bankKeeper:        bankKeeper,
+		Params:            collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
+		PaymentRecord:     collections.NewMap(sb, types.PaymentRecordKey, "paymentRecord", collections.StringKey, codec.CollValue[types.PaymentRecord](cdc))}
 
 	schema, err := sb.Build()
 	if err != nil {

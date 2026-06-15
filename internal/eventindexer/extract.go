@@ -13,6 +13,16 @@ var trackedEventTypes = map[string]bool{
 	"compliance_account_created": true,
 	"compliance_account_updated": true,
 	"compliance_account_deleted": true,
+	"participant_registered":     true,
+	"participant_updated":        true,
+	"participant_suspended":      true,
+	"participant_deleted":        true,
+	"deposit_issued":             true,
+	"deposit_redeemed":           true,
+	"deposit_locked":             true,
+	"deposit_released":           true,
+	"deposit_settled":            true,
+	"deposit_deleted":            true,
 }
 
 type blockResultsResponse struct {
@@ -72,13 +82,18 @@ func ParseBlockResults(height int64, raw []byte) ([]IndexedEvent, error) {
 			}
 
 			indexed := IndexedEvent{
-				ID:         eventID(height, txIndex, event.Type, attrs),
-				Height:     height,
-				TxIndex:    txIndex,
-				Type:       event.Type,
-				Attributes: attrs,
-				PaymentID:  attrs["payment_id"],
-				Address:    attrs["address"],
+				ID:            eventID(height, txIndex, event.Type, attrs),
+				Height:        height,
+				TxIndex:       txIndex,
+				Type:          event.Type,
+				Attributes:    attrs,
+				PaymentID:     attrs["payment_id"],
+				Address:       attrs["address"],
+				ParticipantID: attrs["participant_id"],
+				BalanceID:     attrs["balance_id"],
+			}
+			if indexed.Address == "" {
+				indexed.Address = attrs["owner"]
 			}
 			events = append(events, indexed)
 		}
@@ -90,7 +105,16 @@ func ParseBlockResults(height int64, raw []byte) ([]IndexedEvent, error) {
 func eventID(height int64, txIndex int, eventType string, attrs map[string]string) string {
 	businessID := attrs["payment_id"]
 	if businessID == "" {
+		businessID = attrs["balance_id"]
+	}
+	if businessID == "" {
+		businessID = attrs["participant_id"]
+	}
+	if businessID == "" {
 		businessID = attrs["address"]
+	}
+	if businessID == "" {
+		businessID = attrs["owner"]
 	}
 	return fmt.Sprintf("%d-%d-%s-%s", height, txIndex, eventType, businessID)
 }

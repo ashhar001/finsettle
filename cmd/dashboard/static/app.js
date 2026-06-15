@@ -3,13 +3,17 @@ const state = {
   events: [],
   payments: [],
   compliance: [],
+  participants: [],
+  balances: [],
   indexerOnline: false,
   settlementOnline: false,
   activeView: "overview",
 };
 
 const titles = {
-  overview: ["Overview", "Live operational view for payments, compliance, and audit events."],
+  overview: ["Overview", "Live operational view for tokenized deposits, payments, compliance, and audit events."],
+  participants: ["Participants", "Onboard permissioned banks and institutions for settlement access."],
+  deposits: ["Deposits", "Issue tokenized deposit balances and monitor locked liquidity."],
   payments: ["Payments", "Create, approve, settle, and monitor payment records."],
   compliance: ["Compliance", "Manage KYC, risk, and frozen account state."],
   events: ["Audit Events", "Inspect indexed on-chain events for audit and reconciliation."],
@@ -37,6 +41,23 @@ function bindNavigation() {
 }
 
 function bindForms() {
+  document.getElementById("participantForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = formData(event.currentTarget);
+    const now = unixNow();
+    await submitJSON("/api/settlement/participants", {
+      participantId: data.participantId,
+      legalName: data.legalName,
+      address: data.address,
+      role: data.role,
+      status: data.status,
+      allowedCurrencies: data.allowedCurrencies,
+      jurisdiction: data.jurisdiction,
+      createdAt: now,
+      updatedAt: now,
+    });
+  });
+
   document.getElementById("complianceForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const data = formData(event.currentTarget);
@@ -60,6 +81,24 @@ function bindForms() {
       currency: data.currency,
       metadataHash: data.metadataHash,
       createdAt: unixNow(),
+      instructionId: data.instructionId,
+      endToEndId: data.endToEndId,
+      clientReferenceId: data.clientReferenceId,
+      idempotencyKey: data.idempotencyKey,
+      debtorAgent: data.debtorAgent,
+      creditorAgent: data.creditorAgent,
+      settlementRail: data.settlementRail,
+    });
+  });
+
+  document.getElementById("depositForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = formData(event.currentTarget);
+    await submitJSON("/api/settlement/deposits/issue", {
+      owner: data.owner,
+      currency: data.currency,
+      amount: Number(data.amount),
+      updatedAt: unixNow(),
     });
   });
 
@@ -83,6 +122,13 @@ function bindForms() {
       metadataHash: data.metadataHash || "invoice-hash",
       createdAt: unixNow(),
       settledAt,
+      instructionId: data.instructionId,
+      endToEndId: data.endToEndId,
+      clientReferenceId: data.clientReferenceId,
+      idempotencyKey: data.idempotencyKey,
+      debtorAgent: data.debtorAgent,
+      creditorAgent: data.creditorAgent,
+      settlementRail: data.settlementRail,
     });
   });
 }
@@ -140,6 +186,8 @@ async function loadEvents() {
 function deriveState() {
   const payments = new Map();
   const compliance = new Map();
+  const participants = new Map();
+  const balances = new Map();
 
   state.events
     .slice()
@@ -162,25 +210,60 @@ function deriveState() {
       }
       if (event.address) {
         const current = compliance.get(event.address) || { address: event.address };
-        compliance.set(event.address, {
+        if (event.type.startsWith("compliance_")) {
+          compliance.set(event.address, {
+            ...current,
+            address: event.address,
+            kycStatus: attrs.kyc_status || current.kycStatus || "",
+            riskTier: attrs.risk_tier || current.riskTier || "",
+            isFrozen: attrs.is_frozen || current.isFrozen || "false",
+            height: event.height,
+          });
+        }
+      }
+      if (event.participantId || event.type.startsWith("participant_")) {
+        const id = event.participantId || attrs.participant_id || event.id;
+        const current = participants.get(id) || { participantId: id };
+        participants.set(id, {
           ...current,
-          address: event.address,
-          kycStatus: attrs.kyc_status || current.kycStatus || "",
-          riskTier: attrs.risk_tier || current.riskTier || "",
-          isFrozen: attrs.is_frozen || current.isFrozen || "false",
+          participantId: id,
+          legalName: attrs.legal_name || current.legalName || "",
+          address: attrs.address || current.address || "",
+          role: attrs.role || current.role || "",
+          status: attrs.status || current.status || "",
+          allowedCurrencies: attrs.allowed_currencies || current.allowedCurrencies || "",
+          jurisdiction: attrs.jurisdiction || current.jurisdiction || "",
           height: event.height,
+        });
+      }
+      if (event.balanceId || event.type.startsWith("deposit_")) {
+        const id = event.balanceId || attrs.balance_id || event.id;
+        const current = balances.get(id) || { balanceId: id };
+        balances.set(id, {
+          ...current,
+          balanceId: id,
+          owner: attrs.owner || current.owner || "",
+          currency: attrs.currency || current.currency || "",
+          available: attrs.available || current.available || "0",
+          locked: attrs.locked || current.locked || "0",
+          height: event.height,
+          lastEvent: event.type,
         });
       }
     });
 
   state.payments = Array.from(payments.values()).sort((a, b) => b.height - a.height);
   state.compliance = Array.from(compliance.values()).sort((a, b) => b.height - a.height);
+  state.participants = Array.from(participants.values()).sort((a, b) => b.height - a.height);
+  state.balances = Array.from(balances.values()).sort((a, b) => b.height - a.height);
 }
 
 function render() {
   renderMetrics();
   renderStatusBars();
   renderRecentActivity();
+  renderParticipants();
+  renderBalances();
   renderPayments();
   renderCompliance();
   renderEvents();
@@ -191,6 +274,8 @@ function renderMetrics() {
   document.getElementById("metricEvents").textContent = state.health.eventCount || state.events.length;
   document.getElementById("metricPayments").textContent = state.payments.length;
   document.getElementById("metricSettled").textContent = state.payments.filter((payment) => payment.status === "SETTLED").length;
+  document.getElementById("metricParticipants").textContent = state.participants.length;
+  document.getElementById("metricLocked").textContent = state.balances.reduce((sum, balance) => sum + Number(balance.locked || 0), 0);
 }
 
 function renderStatusBars() {
@@ -243,6 +328,35 @@ function renderPayments() {
       </tr>
     `);
   document.getElementById("paymentsTable").innerHTML = rows.join("") || tableEmpty(6, "No payments indexed yet.");
+}
+
+function renderParticipants() {
+  const rows = state.participants.map((participant) => `
+    <tr>
+      <td>${escapeHTML(participant.participantId)}</td>
+      <td>${escapeHTML(participant.legalName)}</td>
+      <td>${shortAddress(participant.address)}</td>
+      <td>${escapeHTML(participant.role)}</td>
+      <td>${statusPill(participant.status)}</td>
+      <td>${escapeHTML(participant.allowedCurrencies)}</td>
+      <td>${participant.height || ""}</td>
+    </tr>
+  `);
+  document.getElementById("participantsTable").innerHTML = rows.join("") || tableEmpty(7, "No participants indexed yet.");
+}
+
+function renderBalances() {
+  const rows = state.balances.map((balance) => `
+    <tr>
+      <td>${shortAddress(balance.owner)}</td>
+      <td>${escapeHTML(balance.currency)}</td>
+      <td>${escapeHTML(balance.available)}</td>
+      <td>${escapeHTML(balance.locked)}</td>
+      <td>${escapeHTML(balance.lastEvent || "")}</td>
+      <td>${balance.height || ""}</td>
+    </tr>
+  `);
+  document.getElementById("balancesTable").innerHTML = rows.join("") || tableEmpty(6, "No tokenized deposit balances indexed yet.");
 }
 
 function renderCompliance() {
@@ -332,6 +446,34 @@ function eventSummary(event) {
     tags.push(`risk ${attrs.risk_tier || "UNKNOWN"}`);
     tags.push(`frozen ${attrs.is_frozen || "false"}`);
     status = attrs.kyc_status || "";
+  }
+
+  if (event.type.startsWith("participant_")) {
+    title = event.type === "participant_registered" ? "Participant registered" : "Participant updated";
+    if (event.type === "participant_suspended") title = "Participant suspended";
+    meta = attrs.participant_id || event.id;
+    tags.push(attrs.legal_name || "");
+    tags.push(`role ${attrs.role || "UNKNOWN"}`);
+    tags.push(`status ${attrs.status || "UNKNOWN"}`);
+    tags.push(`currencies ${attrs.allowed_currencies || ""}`);
+    status = attrs.status || "";
+  }
+
+  if (event.type.startsWith("deposit_")) {
+    const labels = {
+      deposit_issued: "Deposit issued",
+      deposit_redeemed: "Deposit redeemed",
+      deposit_locked: "Funds locked",
+      deposit_released: "Funds released",
+      deposit_settled: "Deposit settled",
+      deposit_deleted: "Deposit deleted",
+    };
+    title = labels[event.type] || event.type;
+    meta = attrs.balance_id || attrs.owner || event.id;
+    tags.push(`${attrs.amount || ""} ${attrs.currency || ""}`.trim());
+    tags.push(`available ${attrs.available || "0"}`);
+    tags.push(`locked ${attrs.locked || "0"}`);
+    if (attrs.payment_id) tags.push(`payment ${attrs.payment_id}`);
   }
 
   return {

@@ -47,7 +47,9 @@ import (
 
 	"github.com/asharansari/finsettle-chain/docs"
 	compliancemodulekeeper "github.com/asharansari/finsettle-chain/x/compliance/keeper"
+	depositmodulekeeper "github.com/asharansari/finsettle-chain/x/deposit/keeper"
 	finsettlechainmodulekeeper "github.com/asharansari/finsettle-chain/x/finsettlechain/keeper"
+	participantmodulekeeper "github.com/asharansari/finsettle-chain/x/participant/keeper"
 	paymentmodulekeeper "github.com/asharansari/finsettle-chain/x/payment/keeper"
 )
 
@@ -105,6 +107,8 @@ type App struct {
 	FinsettlechainKeeper finsettlechainmodulekeeper.Keeper
 	ComplianceKeeper     compliancemodulekeeper.Keeper
 	PaymentKeeper        paymentmodulekeeper.Keeper
+	ParticipantKeeper    participantmodulekeeper.Keeper
+	DepositKeeper        depositmodulekeeper.Keeper
 }
 
 func init() {
@@ -187,6 +191,8 @@ func New(
 		&app.FinsettlechainKeeper,
 		&app.ComplianceKeeper,
 		&app.PaymentKeeper,
+		&app.ParticipantKeeper,
+		&app.DepositKeeper,
 	); err != nil {
 		panic(err)
 	}

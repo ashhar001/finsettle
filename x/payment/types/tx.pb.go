@@ -126,16 +126,23 @@ var xxx_messageInfo_MsgUpdateParamsResponse proto.InternalMessageInfo
 
 // MsgCreatePaymentRecord defines the MsgCreatePaymentRecord message.
 type MsgCreatePaymentRecord struct {
-	Creator      string `protobuf:"bytes,1,opt,name=creator,proto3" json:"creator,omitempty"`
-	PaymentId    string `protobuf:"bytes,2,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
-	Sender       string `protobuf:"bytes,3,opt,name=sender,proto3" json:"sender,omitempty"`
-	Receiver     string `protobuf:"bytes,4,opt,name=receiver,proto3" json:"receiver,omitempty"`
-	Amount       uint64 `protobuf:"varint,5,opt,name=amount,proto3" json:"amount,omitempty"`
-	Currency     string `protobuf:"bytes,6,opt,name=currency,proto3" json:"currency,omitempty"`
-	Status       string `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
-	MetadataHash string `protobuf:"bytes,8,opt,name=metadata_hash,json=metadataHash,proto3" json:"metadata_hash,omitempty"`
-	CreatedAt    uint64 `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	SettledAt    uint64 `protobuf:"varint,10,opt,name=settled_at,json=settledAt,proto3" json:"settled_at,omitempty"`
+	Creator           string `protobuf:"bytes,1,opt,name=creator,proto3" json:"creator,omitempty"`
+	PaymentId         string `protobuf:"bytes,2,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
+	Sender            string `protobuf:"bytes,3,opt,name=sender,proto3" json:"sender,omitempty"`
+	Receiver          string `protobuf:"bytes,4,opt,name=receiver,proto3" json:"receiver,omitempty"`
+	Amount            uint64 `protobuf:"varint,5,opt,name=amount,proto3" json:"amount,omitempty"`
+	Currency          string `protobuf:"bytes,6,opt,name=currency,proto3" json:"currency,omitempty"`
+	Status            string `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
+	MetadataHash      string `protobuf:"bytes,8,opt,name=metadata_hash,json=metadataHash,proto3" json:"metadata_hash,omitempty"`
+	CreatedAt         uint64 `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	SettledAt         uint64 `protobuf:"varint,10,opt,name=settled_at,json=settledAt,proto3" json:"settled_at,omitempty"`
+	InstructionId     string `protobuf:"bytes,11,opt,name=instruction_id,json=instructionId,proto3" json:"instruction_id,omitempty"`
+	EndToEndId        string `protobuf:"bytes,12,opt,name=end_to_end_id,json=endToEndId,proto3" json:"end_to_end_id,omitempty"`
+	ClientReferenceId string `protobuf:"bytes,13,opt,name=client_reference_id,json=clientReferenceId,proto3" json:"client_reference_id,omitempty"`
+	IdempotencyKey    string `protobuf:"bytes,14,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	DebtorAgent       string `protobuf:"bytes,15,opt,name=debtor_agent,json=debtorAgent,proto3" json:"debtor_agent,omitempty"`
+	CreditorAgent     string `protobuf:"bytes,16,opt,name=creditor_agent,json=creditorAgent,proto3" json:"creditor_agent,omitempty"`
+	SettlementRail    string `protobuf:"bytes,17,opt,name=settlement_rail,json=settlementRail,proto3" json:"settlement_rail,omitempty"`
 }
 
 func (m *MsgCreatePaymentRecord) Reset()         { *m = MsgCreatePaymentRecord{} }
@@ -241,6 +248,55 @@ func (m *MsgCreatePaymentRecord) GetSettledAt() uint64 {
 	return 0
 }
 
+func (m *MsgCreatePaymentRecord) GetInstructionId() string {
+	if m != nil {
+		return m.InstructionId
+	}
+	return ""
+}
+
+func (m *MsgCreatePaymentRecord) GetEndToEndId() string {
+	if m != nil {
+		return m.EndToEndId
+	}
+	return ""
+}
+
+func (m *MsgCreatePaymentRecord) GetClientReferenceId() string {
+	if m != nil {
+		return m.ClientReferenceId
+	}
+	return ""
+}
+
+func (m *MsgCreatePaymentRecord) GetIdempotencyKey() string {
+	if m != nil {
+		return m.IdempotencyKey
+	}
+	return ""
+}
+
+func (m *MsgCreatePaymentRecord) GetDebtorAgent() string {
+	if m != nil {
+		return m.DebtorAgent
+	}
+	return ""
+}
+
+func (m *MsgCreatePaymentRecord) GetCreditorAgent() string {
+	if m != nil {
+		return m.CreditorAgent
+	}
+	return ""
+}
+
+func (m *MsgCreatePaymentRecord) GetSettlementRail() string {
+	if m != nil {
+		return m.SettlementRail
+	}
+	return ""
+}
+
 // MsgCreatePaymentRecordResponse defines the MsgCreatePaymentRecordResponse message.
 type MsgCreatePaymentRecordResponse struct {
 }
@@ -280,16 +336,23 @@ var xxx_messageInfo_MsgCreatePaymentRecordResponse proto.InternalMessageInfo
 
 // MsgUpdatePaymentRecord defines the MsgUpdatePaymentRecord message.
 type MsgUpdatePaymentRecord struct {
-	Creator      string `protobuf:"bytes,1,opt,name=creator,proto3" json:"creator,omitempty"`
-	PaymentId    string `protobuf:"bytes,2,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
-	Sender       string `protobuf:"bytes,3,opt,name=sender,proto3" json:"sender,omitempty"`
-	Receiver     string `protobuf:"bytes,4,opt,name=receiver,proto3" json:"receiver,omitempty"`
-	Amount       uint64 `protobuf:"varint,5,opt,name=amount,proto3" json:"amount,omitempty"`
-	Currency     string `protobuf:"bytes,6,opt,name=currency,proto3" json:"currency,omitempty"`
-	Status       string `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
-	MetadataHash string `protobuf:"bytes,8,opt,name=metadata_hash,json=metadataHash,proto3" json:"metadata_hash,omitempty"`
-	CreatedAt    uint64 `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	SettledAt    uint64 `protobuf:"varint,10,opt,name=settled_at,json=settledAt,proto3" json:"settled_at,omitempty"`
+	Creator           string `protobuf:"bytes,1,opt,name=creator,proto3" json:"creator,omitempty"`
+	PaymentId         string `protobuf:"bytes,2,opt,name=payment_id,json=paymentId,proto3" json:"payment_id,omitempty"`
+	Sender            string `protobuf:"bytes,3,opt,name=sender,proto3" json:"sender,omitempty"`
+	Receiver          string `protobuf:"bytes,4,opt,name=receiver,proto3" json:"receiver,omitempty"`
+	Amount            uint64 `protobuf:"varint,5,opt,name=amount,proto3" json:"amount,omitempty"`
+	Currency          string `protobuf:"bytes,6,opt,name=currency,proto3" json:"currency,omitempty"`
+	Status            string `protobuf:"bytes,7,opt,name=status,proto3" json:"status,omitempty"`
+	MetadataHash      string `protobuf:"bytes,8,opt,name=metadata_hash,json=metadataHash,proto3" json:"metadata_hash,omitempty"`
+	CreatedAt         uint64 `protobuf:"varint,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	SettledAt         uint64 `protobuf:"varint,10,opt,name=settled_at,json=settledAt,proto3" json:"settled_at,omitempty"`
+	InstructionId     string `protobuf:"bytes,11,opt,name=instruction_id,json=instructionId,proto3" json:"instruction_id,omitempty"`
+	EndToEndId        string `protobuf:"bytes,12,opt,name=end_to_end_id,json=endToEndId,proto3" json:"end_to_end_id,omitempty"`
+	ClientReferenceId string `protobuf:"bytes,13,opt,name=client_reference_id,json=clientReferenceId,proto3" json:"client_reference_id,omitempty"`
+	IdempotencyKey    string `protobuf:"bytes,14,opt,name=idempotency_key,json=idempotencyKey,proto3" json:"idempotency_key,omitempty"`
+	DebtorAgent       string `protobuf:"bytes,15,opt,name=debtor_agent,json=debtorAgent,proto3" json:"debtor_agent,omitempty"`
+	CreditorAgent     string `protobuf:"bytes,16,opt,name=creditor_agent,json=creditorAgent,proto3" json:"creditor_agent,omitempty"`
+	SettlementRail    string `protobuf:"bytes,17,opt,name=settlement_rail,json=settlementRail,proto3" json:"settlement_rail,omitempty"`
 }
 
 func (m *MsgUpdatePaymentRecord) Reset()         { *m = MsgUpdatePaymentRecord{} }
@@ -393,6 +456,55 @@ func (m *MsgUpdatePaymentRecord) GetSettledAt() uint64 {
 		return m.SettledAt
 	}
 	return 0
+}
+
+func (m *MsgUpdatePaymentRecord) GetInstructionId() string {
+	if m != nil {
+		return m.InstructionId
+	}
+	return ""
+}
+
+func (m *MsgUpdatePaymentRecord) GetEndToEndId() string {
+	if m != nil {
+		return m.EndToEndId
+	}
+	return ""
+}
+
+func (m *MsgUpdatePaymentRecord) GetClientReferenceId() string {
+	if m != nil {
+		return m.ClientReferenceId
+	}
+	return ""
+}
+
+func (m *MsgUpdatePaymentRecord) GetIdempotencyKey() string {
+	if m != nil {
+		return m.IdempotencyKey
+	}
+	return ""
+}
+
+func (m *MsgUpdatePaymentRecord) GetDebtorAgent() string {
+	if m != nil {
+		return m.DebtorAgent
+	}
+	return ""
+}
+
+func (m *MsgUpdatePaymentRecord) GetCreditorAgent() string {
+	if m != nil {
+		return m.CreditorAgent
+	}
+	return ""
+}
+
+func (m *MsgUpdatePaymentRecord) GetSettlementRail() string {
+	if m != nil {
+		return m.SettlementRail
+	}
+	return ""
 }
 
 // MsgUpdatePaymentRecordResponse defines the MsgUpdatePaymentRecordResponse message.
@@ -538,46 +650,56 @@ func init() {
 }
 
 var fileDescriptor_b39b1ac678ed5c3a = []byte{
-	// 624 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xec, 0x55, 0x3f, 0x6f, 0xd3, 0x40,
-	0x14, 0x8f, 0xfb, 0x27, 0xad, 0x8f, 0x20, 0x84, 0xa9, 0x5a, 0xc7, 0x12, 0x26, 0x04, 0x09, 0x45,
-	0x91, 0x6a, 0x2b, 0x41, 0xaa, 0x44, 0x99, 0x12, 0x3a, 0xc0, 0x10, 0xa9, 0x32, 0x62, 0x61, 0x89,
-	0xae, 0xf6, 0x61, 0x5b, 0xaa, 0xef, 0xac, 0xbb, 0x4b, 0xd4, 0x6c, 0x08, 0x36, 0x06, 0xc4, 0xc7,
-	0x60, 0xcc, 0xc0, 0x87, 0xe8, 0xc0, 0x50, 0x31, 0x31, 0x20, 0x84, 0x92, 0x21, 0x5f, 0x03, 0xf9,
-	0x7c, 0x4e, 0x15, 0xcb, 0x4d, 0xda, 0xa1, 0x1b, 0x8b, 0xe5, 0xf7, 0x7e, 0xef, 0xdd, 0xef, 0xf7,
-	0xde, 0xbb, 0x3f, 0xa0, 0xfe, 0x3e, 0xc4, 0x0c, 0x71, 0x7e, 0x8a, 0xdc, 0x00, 0x86, 0xd8, 0x8e,
-	0xe1, 0x28, 0x42, 0x98, 0xdb, 0xc3, 0x96, 0xcd, 0xcf, 0xac, 0x98, 0x12, 0x4e, 0xb4, 0xea, 0x62,
-	0x8c, 0x25, 0x63, 0xac, 0x61, 0xcb, 0xb8, 0x0f, 0xa3, 0x10, 0x13, 0x5b, 0x7c, 0xd3, 0x68, 0x63,
-	0xcf, 0x25, 0x2c, 0x22, 0xcc, 0x8e, 0x98, 0x9f, 0xac, 0x12, 0x31, 0x5f, 0x02, 0xd5, 0x14, 0xe8,
-	0x0b, 0xcb, 0x4e, 0x0d, 0x09, 0x3d, 0xbd, 0x5a, 0x45, 0x0c, 0x29, 0x8c, 0xb2, 0xb8, 0x1d, 0x9f,
-	0xf8, 0x24, 0xcd, 0x4f, 0xfe, 0x52, 0x6f, 0xfd, 0x87, 0x02, 0xee, 0xf5, 0x98, 0xff, 0x36, 0xf6,
-	0x20, 0x47, 0xc7, 0x22, 0x5e, 0x3b, 0x00, 0x2a, 0x1c, 0xf0, 0x80, 0xd0, 0x90, 0x8f, 0x74, 0xa5,
-	0xa6, 0x34, 0xd4, 0xae, 0xfe, 0xf3, 0xfb, 0xfe, 0x8e, 0xa4, 0xed, 0x78, 0x1e, 0x45, 0x8c, 0xbd,
-	0xe1, 0x34, 0xc4, 0xbe, 0x73, 0x19, 0xaa, 0x1d, 0x81, 0x72, 0xca, 0xa8, 0xaf, 0xd5, 0x94, 0xc6,
-	0x9d, 0xf6, 0x63, 0xeb, 0xca, 0xe2, 0xad, 0x94, 0xaa, 0xab, 0x9e, 0xff, 0x79, 0x54, 0xfa, 0x36,
-	0x1b, 0x37, 0x15, 0x47, 0xe6, 0x1e, 0xbe, 0xf8, 0x38, 0x1b, 0x37, 0x2f, 0x57, 0xfd, 0x3c, 0x1b,
-	0x37, 0x1b, 0xb9, 0x12, 0xcf, 0xe6, 0x45, 0xe6, 0xa4, 0xd7, 0xab, 0x60, 0x2f, 0xe7, 0x72, 0x10,
-	0x8b, 0x09, 0x66, 0xa8, 0xfe, 0x7b, 0x0d, 0xec, 0xf6, 0x98, 0xff, 0x92, 0x22, 0x81, 0x89, 0x7c,
-	0x07, 0xb9, 0x84, 0x7a, 0x5a, 0x1b, 0x6c, 0xb9, 0x89, 0x9b, 0xd0, 0x95, 0xe5, 0x66, 0x81, 0xda,
-	0x43, 0x00, 0xa4, 0x88, 0x7e, 0xe8, 0x89, 0x82, 0x55, 0x47, 0x95, 0x9e, 0xd7, 0x9e, 0xb6, 0x0b,
-	0xca, 0x0c, 0x61, 0x0f, 0x51, 0x7d, 0x5d, 0x40, 0xd2, 0xd2, 0x0c, 0xb0, 0x4d, 0x91, 0x8b, 0xc2,
-	0x21, 0xa2, 0xfa, 0x86, 0x40, 0xe6, 0x76, 0x92, 0x03, 0x23, 0x32, 0xc0, 0x5c, 0xdf, 0xac, 0x29,
-	0x8d, 0x0d, 0x47, 0x5a, 0x49, 0x8e, 0x3b, 0xa0, 0x14, 0x61, 0x77, 0xa4, 0x97, 0xd3, 0x9c, 0xcc,
-	0x16, 0x3c, 0x1c, 0xf2, 0x01, 0xd3, 0xb7, 0x24, 0x8f, 0xb0, 0xb4, 0x27, 0xe0, 0x6e, 0x84, 0x38,
-	0xf4, 0x20, 0x87, 0xfd, 0x00, 0xb2, 0x40, 0xdf, 0x16, 0x70, 0x25, 0x73, 0xbe, 0x82, 0x2c, 0x48,
-	0x6a, 0x10, 0xe5, 0x20, 0xaf, 0x0f, 0xb9, 0xae, 0x0a, 0x52, 0x55, 0x7a, 0x3a, 0x3c, 0x81, 0xd3,
-	0xae, 0x0b, 0x18, 0xa4, 0xb0, 0xf4, 0x74, 0xf8, 0x61, 0x25, 0x19, 0x54, 0xd6, 0x8f, 0x7a, 0x0d,
-	0x98, 0xc5, 0xdd, 0xcd, 0x0f, 0x20, 0x1b, 0xce, 0xff, 0x01, 0xdc, 0xc6, 0x00, 0x0a, 0xba, 0x3b,
-	0x1f, 0xc0, 0x48, 0xf4, 0xff, 0x08, 0x9d, 0xa2, 0xdb, 0xef, 0x7f, 0xa1, 0xb8, 0x02, 0xea, 0x4c,
-	0x5c, 0xfb, 0xcb, 0x06, 0x58, 0xef, 0x31, 0x5f, 0xc3, 0xa0, 0xb2, 0x70, 0x19, 0x35, 0x97, 0x5c,
-	0x22, 0xb9, 0xa3, 0x6e, 0xb4, 0xaf, 0x1f, 0x9b, 0xf1, 0x6a, 0x9f, 0x14, 0xf0, 0xa0, 0xe8, 0x4e,
-	0x68, 0x2d, 0x5f, 0xab, 0x20, 0xc5, 0x78, 0x7e, 0xe3, 0x94, 0x05, 0x15, 0x45, 0x07, 0xa3, 0x75,
-	0xbd, 0x8a, 0x6e, 0xa0, 0x62, 0xc9, 0x06, 0x11, 0x2a, 0x8a, 0xb6, 0xc7, 0x0a, 0x15, 0x05, 0x29,
-	0xab, 0x54, 0x2c, 0xd9, 0x09, 0xc6, 0xe6, 0x87, 0xe4, 0x3d, 0xe8, 0x1e, 0x9f, 0x4f, 0x4c, 0xe5,
-	0x62, 0x62, 0x2a, 0x7f, 0x27, 0xa6, 0xf2, 0x75, 0x6a, 0x96, 0x2e, 0xa6, 0x66, 0xe9, 0xd7, 0xd4,
-	0x2c, 0xbd, 0x3b, 0xf0, 0x43, 0x1e, 0x0c, 0x4e, 0x2c, 0x97, 0x44, 0x36, 0x64, 0x01, 0xa4, 0x10,
-	0x33, 0x48, 0x43, 0x7b, 0xce, 0xb8, 0x9f, 0x7f, 0x26, 0xf8, 0x28, 0x46, 0xec, 0xa4, 0x2c, 0x9e,
-	0xbc, 0x67, 0xff, 0x02, 0x00, 0x00, 0xff, 0xff, 0x0a, 0xa8, 0x21, 0x94, 0xb8, 0x07, 0x00, 0x00,
+	// 775 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xec, 0x56, 0x31, 0x4f, 0x23, 0x47,
+	0x18, 0xf5, 0x06, 0x63, 0xf0, 0x60, 0xe3, 0xb0, 0x20, 0x58, 0x2c, 0xc5, 0x31, 0x8e, 0x12, 0x2c,
+	0x4b, 0x78, 0x65, 0x47, 0x42, 0x0a, 0xa9, 0x4c, 0x88, 0x14, 0x2b, 0x42, 0x42, 0x9b, 0xa4, 0x49,
+	0xb3, 0x1a, 0x76, 0x86, 0xf5, 0x28, 0xde, 0x19, 0x6b, 0x66, 0x8c, 0x70, 0x17, 0x25, 0x5d, 0x8a,
+	0xe8, 0x7e, 0xc6, 0x95, 0x14, 0xf7, 0x23, 0x28, 0xae, 0x40, 0x57, 0x5d, 0x75, 0x3a, 0x41, 0x41,
+	0x7f, 0xbf, 0xe0, 0x34, 0x33, 0xbb, 0x36, 0x58, 0x8b, 0x81, 0xe2, 0xae, 0xa2, 0x01, 0x7f, 0xef,
+	0xbd, 0x6f, 0xbf, 0xef, 0x8d, 0x9f, 0x3c, 0x0b, 0x6a, 0x27, 0x84, 0x0a, 0x2c, 0x65, 0x1f, 0x07,
+	0x3d, 0x48, 0xa8, 0x3b, 0x80, 0xa3, 0x08, 0x53, 0xe9, 0x9e, 0xb6, 0x5c, 0x79, 0xd6, 0x1c, 0x70,
+	0x26, 0x99, 0xbd, 0x79, 0x57, 0xd3, 0x8c, 0x35, 0xcd, 0xd3, 0x56, 0x79, 0x05, 0x46, 0x84, 0x32,
+	0x57, 0xff, 0x35, 0xea, 0xf2, 0x46, 0xc0, 0x44, 0xc4, 0x84, 0x1b, 0x89, 0x50, 0x3d, 0x25, 0x12,
+	0x61, 0x4c, 0x6c, 0x1a, 0xc2, 0xd7, 0x95, 0x6b, 0x8a, 0x98, 0xfa, 0xee, 0xfe, 0x2d, 0x06, 0x90,
+	0xc3, 0x28, 0xd1, 0xad, 0x85, 0x2c, 0x64, 0xa6, 0x5f, 0x7d, 0x32, 0x68, 0xed, 0xb5, 0x05, 0x4a,
+	0x87, 0x22, 0xfc, 0x63, 0x80, 0xa0, 0xc4, 0x47, 0x5a, 0x6f, 0xef, 0x82, 0x3c, 0x1c, 0xca, 0x1e,
+	0xe3, 0x44, 0x8e, 0x1c, 0xab, 0x6a, 0xd5, 0xf3, 0xfb, 0xce, 0x9b, 0x57, 0x3b, 0x6b, 0xf1, 0xd8,
+	0x0e, 0x42, 0x1c, 0x0b, 0xf1, 0x9b, 0xe4, 0x84, 0x86, 0xde, 0x44, 0x6a, 0x1f, 0x80, 0x9c, 0x99,
+	0xe8, 0x7c, 0x51, 0xb5, 0xea, 0x4b, 0xed, 0xad, 0xe6, 0xbd, 0xe6, 0x9b, 0x66, 0xd4, 0x7e, 0xfe,
+	0xe2, 0xdd, 0xd7, 0x99, 0x97, 0x37, 0xe7, 0x0d, 0xcb, 0x8b, 0x7b, 0xf7, 0x7e, 0xfc, 0xe7, 0xe6,
+	0xbc, 0x31, 0x79, 0xea, 0x7f, 0x37, 0xe7, 0x8d, 0xfa, 0x94, 0xc5, 0xb3, 0xb1, 0xc9, 0xa9, 0xd5,
+	0x6b, 0x9b, 0x60, 0x63, 0x0a, 0xf2, 0xb0, 0x18, 0x30, 0x2a, 0x70, 0xed, 0x43, 0x16, 0xac, 0x1f,
+	0x8a, 0xf0, 0x27, 0x8e, 0x35, 0xa7, 0xfb, 0x3d, 0x1c, 0x30, 0x8e, 0xec, 0x36, 0x58, 0x08, 0x14,
+	0xcc, 0xf8, 0x83, 0x76, 0x13, 0xa1, 0xfd, 0x15, 0x00, 0xf1, 0x12, 0x3e, 0x41, 0xda, 0x70, 0xde,
+	0xcb, 0xc7, 0x48, 0x17, 0xd9, 0xeb, 0x20, 0x27, 0x30, 0x45, 0x98, 0x3b, 0x73, 0x9a, 0x8a, 0x2b,
+	0xbb, 0x0c, 0x16, 0x39, 0x0e, 0x30, 0x39, 0xc5, 0xdc, 0xc9, 0x6a, 0x66, 0x5c, 0xab, 0x1e, 0x18,
+	0xb1, 0x21, 0x95, 0xce, 0x7c, 0xd5, 0xaa, 0x67, 0xbd, 0xb8, 0x52, 0x3d, 0xc1, 0x90, 0x73, 0x4c,
+	0x83, 0x91, 0x93, 0x33, 0x3d, 0x49, 0xad, 0xe7, 0x48, 0x28, 0x87, 0xc2, 0x59, 0x88, 0xe7, 0xe8,
+	0xca, 0xfe, 0x06, 0x14, 0x23, 0x2c, 0x21, 0x82, 0x12, 0xfa, 0x3d, 0x28, 0x7a, 0xce, 0xa2, 0xa6,
+	0x0b, 0x09, 0xf8, 0x0b, 0x14, 0x3d, 0xe5, 0x41, 0xdb, 0xc1, 0xc8, 0x87, 0xd2, 0xc9, 0xeb, 0xa1,
+	0xf9, 0x18, 0xe9, 0x48, 0x45, 0x9b, 0x53, 0xd7, 0x34, 0x30, 0x74, 0x8c, 0x74, 0xa4, 0xfd, 0x2d,
+	0x58, 0x26, 0x54, 0x48, 0x3e, 0x0c, 0x24, 0x61, 0x54, 0x9d, 0xc2, 0x92, 0x9e, 0x51, 0xbc, 0x85,
+	0x76, 0x91, 0xbd, 0x05, 0x8a, 0x98, 0x22, 0x5f, 0x32, 0x5f, 0xfd, 0x23, 0xc8, 0x29, 0x68, 0x15,
+	0xc0, 0x14, 0xfd, 0xce, 0x7e, 0xa6, 0xa8, 0x8b, 0xec, 0x26, 0x58, 0x0d, 0xfa, 0x44, 0x1d, 0x25,
+	0xc7, 0x27, 0x58, 0x19, 0xc3, 0x4a, 0x58, 0xd4, 0xc2, 0x15, 0x43, 0x79, 0x09, 0xd3, 0x45, 0xf6,
+	0x36, 0x28, 0x11, 0x84, 0xa3, 0x01, 0x93, 0xea, 0x0c, 0xfc, 0xbf, 0xf0, 0xc8, 0x59, 0xd6, 0xda,
+	0xe5, 0x5b, 0xf0, 0xaf, 0x78, 0x64, 0x6f, 0x81, 0x02, 0xc2, 0xc7, 0x92, 0x71, 0x1f, 0x86, 0x98,
+	0x4a, 0xa7, 0xa4, 0x55, 0x4b, 0x06, 0xeb, 0x28, 0x48, 0xb9, 0x08, 0x38, 0x46, 0x64, 0x22, 0xfa,
+	0xd2, 0xb8, 0x48, 0x50, 0x23, 0xdb, 0x06, 0x25, 0xe3, 0x5c, 0x7f, 0xe3, 0x1c, 0x92, 0xbe, 0xb3,
+	0x62, 0x46, 0x4e, 0x60, 0x0f, 0x92, 0xfe, 0x5e, 0x41, 0xc5, 0x37, 0x49, 0x49, 0xad, 0x0a, 0x2a,
+	0xe9, 0x99, 0x9b, 0x8e, 0x65, 0x12, 0xd9, 0xe7, 0x58, 0x3e, 0xc7, 0xf2, 0x73, 0xc5, 0x32, 0x25,
+	0x73, 0xe3, 0x58, 0x8e, 0x74, 0x2a, 0x0f, 0x70, 0x1f, 0x7f, 0xfa, 0x54, 0xa6, 0x2e, 0x97, 0x32,
+	0x3a, 0x59, 0xae, 0xfd, 0x7f, 0x16, 0xcc, 0x1d, 0x8a, 0xd0, 0xa6, 0xa0, 0x70, 0xe7, 0xe2, 0x6a,
+	0xcc, 0xb8, 0x70, 0xa6, 0xae, 0x85, 0x72, 0xfb, 0xf1, 0xda, 0x64, 0xae, 0xfd, 0xaf, 0x05, 0x56,
+	0xd3, 0xee, 0x8f, 0xd6, 0xec, 0x67, 0xa5, 0xb4, 0x94, 0x7f, 0x78, 0x72, 0xcb, 0x9d, 0x2d, 0xd2,
+	0x7e, 0x2e, 0x5a, 0x8f, 0x73, 0xf4, 0x84, 0x2d, 0x66, 0x04, 0x44, 0x6f, 0x91, 0x16, 0x8f, 0x07,
+	0xb6, 0x48, 0x69, 0x79, 0x68, 0x8b, 0x19, 0x49, 0x28, 0xcf, 0xff, 0xad, 0xde, 0x1d, 0xf6, 0x8f,
+	0x2e, 0xae, 0x2a, 0xd6, 0xe5, 0x55, 0xc5, 0x7a, 0x7f, 0x55, 0xb1, 0x5e, 0x5c, 0x57, 0x32, 0x97,
+	0xd7, 0x95, 0xcc, 0xdb, 0xeb, 0x4a, 0xe6, 0xcf, 0xdd, 0x90, 0xc8, 0xde, 0xf0, 0xb8, 0x19, 0xb0,
+	0xc8, 0x85, 0xa2, 0x07, 0x39, 0xa4, 0x02, 0x72, 0xe2, 0x8e, 0x27, 0xee, 0x4c, 0xbf, 0x52, 0xc8,
+	0xd1, 0x00, 0x8b, 0xe3, 0x9c, 0x7e, 0x3d, 0xfa, 0xfe, 0x63, 0x00, 0x00, 0x00, 0xff, 0xff, 0xca,
+	0xdc, 0x3c, 0x3f, 0xe4, 0x09, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -862,6 +984,59 @@ func (m *MsgCreatePaymentRecord) MarshalToSizedBuffer(dAtA []byte) (int, error) 
 	_ = i
 	var l int
 	_ = l
+	if len(m.SettlementRail) > 0 {
+		i -= len(m.SettlementRail)
+		copy(dAtA[i:], m.SettlementRail)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.SettlementRail)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x8a
+	}
+	if len(m.CreditorAgent) > 0 {
+		i -= len(m.CreditorAgent)
+		copy(dAtA[i:], m.CreditorAgent)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.CreditorAgent)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x82
+	}
+	if len(m.DebtorAgent) > 0 {
+		i -= len(m.DebtorAgent)
+		copy(dAtA[i:], m.DebtorAgent)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.DebtorAgent)))
+		i--
+		dAtA[i] = 0x7a
+	}
+	if len(m.IdempotencyKey) > 0 {
+		i -= len(m.IdempotencyKey)
+		copy(dAtA[i:], m.IdempotencyKey)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.IdempotencyKey)))
+		i--
+		dAtA[i] = 0x72
+	}
+	if len(m.ClientReferenceId) > 0 {
+		i -= len(m.ClientReferenceId)
+		copy(dAtA[i:], m.ClientReferenceId)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.ClientReferenceId)))
+		i--
+		dAtA[i] = 0x6a
+	}
+	if len(m.EndToEndId) > 0 {
+		i -= len(m.EndToEndId)
+		copy(dAtA[i:], m.EndToEndId)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.EndToEndId)))
+		i--
+		dAtA[i] = 0x62
+	}
+	if len(m.InstructionId) > 0 {
+		i -= len(m.InstructionId)
+		copy(dAtA[i:], m.InstructionId)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.InstructionId)))
+		i--
+		dAtA[i] = 0x5a
+	}
 	if m.SettledAt != 0 {
 		i = encodeVarintTx(dAtA, i, uint64(m.SettledAt))
 		i--
@@ -972,6 +1147,59 @@ func (m *MsgUpdatePaymentRecord) MarshalToSizedBuffer(dAtA []byte) (int, error) 
 	_ = i
 	var l int
 	_ = l
+	if len(m.SettlementRail) > 0 {
+		i -= len(m.SettlementRail)
+		copy(dAtA[i:], m.SettlementRail)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.SettlementRail)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x8a
+	}
+	if len(m.CreditorAgent) > 0 {
+		i -= len(m.CreditorAgent)
+		copy(dAtA[i:], m.CreditorAgent)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.CreditorAgent)))
+		i--
+		dAtA[i] = 0x1
+		i--
+		dAtA[i] = 0x82
+	}
+	if len(m.DebtorAgent) > 0 {
+		i -= len(m.DebtorAgent)
+		copy(dAtA[i:], m.DebtorAgent)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.DebtorAgent)))
+		i--
+		dAtA[i] = 0x7a
+	}
+	if len(m.IdempotencyKey) > 0 {
+		i -= len(m.IdempotencyKey)
+		copy(dAtA[i:], m.IdempotencyKey)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.IdempotencyKey)))
+		i--
+		dAtA[i] = 0x72
+	}
+	if len(m.ClientReferenceId) > 0 {
+		i -= len(m.ClientReferenceId)
+		copy(dAtA[i:], m.ClientReferenceId)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.ClientReferenceId)))
+		i--
+		dAtA[i] = 0x6a
+	}
+	if len(m.EndToEndId) > 0 {
+		i -= len(m.EndToEndId)
+		copy(dAtA[i:], m.EndToEndId)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.EndToEndId)))
+		i--
+		dAtA[i] = 0x62
+	}
+	if len(m.InstructionId) > 0 {
+		i -= len(m.InstructionId)
+		copy(dAtA[i:], m.InstructionId)
+		i = encodeVarintTx(dAtA, i, uint64(len(m.InstructionId)))
+		i--
+		dAtA[i] = 0x5a
+	}
 	if m.SettledAt != 0 {
 		i = encodeVarintTx(dAtA, i, uint64(m.SettledAt))
 		i--
@@ -1200,6 +1428,34 @@ func (m *MsgCreatePaymentRecord) Size() (n int) {
 	if m.SettledAt != 0 {
 		n += 1 + sovTx(uint64(m.SettledAt))
 	}
+	l = len(m.InstructionId)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.EndToEndId)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.ClientReferenceId)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.IdempotencyKey)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.DebtorAgent)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.CreditorAgent)
+	if l > 0 {
+		n += 2 + l + sovTx(uint64(l))
+	}
+	l = len(m.SettlementRail)
+	if l > 0 {
+		n += 2 + l + sovTx(uint64(l))
+	}
 	return n
 }
 
@@ -1254,6 +1510,34 @@ func (m *MsgUpdatePaymentRecord) Size() (n int) {
 	}
 	if m.SettledAt != 0 {
 		n += 1 + sovTx(uint64(m.SettledAt))
+	}
+	l = len(m.InstructionId)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.EndToEndId)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.ClientReferenceId)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.IdempotencyKey)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.DebtorAgent)
+	if l > 0 {
+		n += 1 + l + sovTx(uint64(l))
+	}
+	l = len(m.CreditorAgent)
+	if l > 0 {
+		n += 2 + l + sovTx(uint64(l))
+	}
+	l = len(m.SettlementRail)
+	if l > 0 {
+		n += 2 + l + sovTx(uint64(l))
 	}
 	return n
 }
@@ -1774,6 +2058,230 @@ func (m *MsgCreatePaymentRecord) Unmarshal(dAtA []byte) error {
 					break
 				}
 			}
+		case 11:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field InstructionId", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.InstructionId = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 12:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EndToEndId", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.EndToEndId = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 13:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ClientReferenceId", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.ClientReferenceId = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 14:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field IdempotencyKey", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.IdempotencyKey = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 15:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field DebtorAgent", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.DebtorAgent = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 16:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CreditorAgent", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.CreditorAgent = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 17:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SettlementRail", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.SettlementRail = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTx(dAtA[iNdEx:])
@@ -2155,6 +2663,230 @@ func (m *MsgUpdatePaymentRecord) Unmarshal(dAtA []byte) error {
 					break
 				}
 			}
+		case 11:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field InstructionId", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.InstructionId = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 12:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field EndToEndId", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.EndToEndId = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 13:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field ClientReferenceId", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.ClientReferenceId = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 14:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field IdempotencyKey", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.IdempotencyKey = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 15:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field DebtorAgent", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.DebtorAgent = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 16:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field CreditorAgent", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.CreditorAgent = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 17:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field SettlementRail", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowTx
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthTx
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthTx
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.SettlementRail = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
 			skippy, err := skipTx(dAtA[iNdEx:])

@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package finsettlechain.participant.v1;
+
+import "amino/amino.proto";
+import "cosmos/base/query/v1beta1/pagination.proto";
+import "finsettlechain/participant/v1/params.proto";
+import "finsettlechain/participant/v1/participant_record.proto";
+import "gogoproto/gogo.proto";
+import "google/api/annotations.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/participant/types";
+
+// Query defines the gRPC querier service.
+service Query {
+  // Parameters queries the parameters of the module.
+  rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
+    option (google.api.http).get = "/asharansari/finsettle-chain/participant/v1/params";
+  }
+
+  // ListParticipantRecord Queries a list of ParticipantRecord items.
+  rpc GetParticipantRecord(QueryGetParticipantRecordRequest) returns (QueryGetParticipantRecordResponse) {
+    option (google.api.http).get = "/asharansari/finsettle-chain/participant/v1/participant_record/{participant_id}";
+  }
+
+  // ListParticipantRecord defines the ListParticipantRecord RPC.
+  rpc ListParticipantRecord(QueryAllParticipantRecordRequest) returns (QueryAllParticipantRecordResponse) {
+    option (google.api.http).get = "/asharansari/finsettle-chain/participant/v1/participant_record";
+  }
+}
+
+// QueryParamsRequest is request type for the Query/Params RPC method.
+message QueryParamsRequest {}
+
+// QueryParamsResponse is response type for the Query/Params RPC method.
+message QueryParamsResponse {
+  // params holds all the parameters of this module.
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
+
+// QueryGetParticipantRecordRequest defines the QueryGetParticipantRecordRequest message.
+message QueryGetParticipantRecordRequest {
+  string participant_id = 1;
+}
+
+// QueryGetParticipantRecordResponse defines the QueryGetParticipantRecordResponse message.
+message QueryGetParticipantRecordResponse {
+  ParticipantRecord participant_record = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryAllParticipantRecordRequest defines the QueryAllParticipantRecordRequest message.
+message QueryAllParticipantRecordRequest {
+  cosmos.base.query.v1beta1.PageRequest pagination = 1;
+}
+
+// QueryAllParticipantRecordResponse defines the QueryAllParticipantRecordResponse message.
+message QueryAllParticipantRecordResponse {
+  repeated ParticipantRecord participant_record = 1 [(gogoproto.nullable) = false];
+  cosmos.base.query.v1beta1.PageResponse pagination = 2;
+}

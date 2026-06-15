@@ -9,7 +9,10 @@ import (
 )
 
 type ChainClient interface {
+	RegisterParticipant(context.Context, ParticipantRequest) (TxResult, error)
 	CreateComplianceAccount(context.Context, ComplianceAccountRequest) (TxResult, error)
+	IssueDeposit(context.Context, DepositIssueRequest) (TxResult, error)
+	GetBalance(context.Context, string) ([]byte, error)
 	CreatePayment(context.Context, CreatePaymentRequest) (TxResult, error)
 	ApprovePayment(context.Context, string, UpdatePaymentRequest) (TxResult, error)
 	SettlePayment(context.Context, string, UpdatePaymentRequest) (TxResult, error)
@@ -27,7 +30,10 @@ func NewServer(chain ChainClient) *Server {
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /healthz", s.handleHealth)
+	mux.HandleFunc("POST /participants", s.handleRegisterParticipant)
 	mux.HandleFunc("POST /compliance/accounts", s.handleCreateComplianceAccount)
+	mux.HandleFunc("POST /deposits/issue", s.handleIssueDeposit)
+	mux.HandleFunc("GET /balances/", s.handleGetBalance)
 	mux.HandleFunc("POST /payments", s.handleCreatePayment)
 	mux.HandleFunc("GET /payments/", s.handleGetPayment)
 	mux.HandleFunc("POST /payments/", s.handlePaymentAction)
@@ -36,6 +42,29 @@ func (s *Server) Routes() http.Handler {
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+func (s *Server) handleRegisterParticipant(w http.ResponseWriter, r *http.Request) {
+	var req ParticipantRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	if req.ParticipantID == "" || req.LegalName == "" || req.Address == "" {
+		writeError(w, http.StatusBadRequest, errors.New("participantId, legalName and address are required"))
+		return
+	}
+	if req.Role == "" || req.Status == "" || req.AllowedCurrencies == "" || req.Jurisdiction == "" {
+		writeError(w, http.StatusBadRequest, errors.New("role, status, allowedCurrencies and jurisdiction are required"))
+		return
+	}
+
+	result, err := s.chain.RegisterParticipant(r.Context(), req)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, result)
 }
 
 func (s *Server) handleCreateComplianceAccount(w http.ResponseWriter, r *http.Request) {
@@ -55,6 +84,47 @@ func (s *Server) handleCreateComplianceAccount(w http.ResponseWriter, r *http.Re
 		return
 	}
 	writeJSON(w, http.StatusAccepted, result)
+}
+
+func (s *Server) handleIssueDeposit(w http.ResponseWriter, r *http.Request) {
+	var req DepositIssueRequest
+	if err := decodeJSON(r, &req); err != nil {
+		writeError(w, http.StatusBadRequest, err)
+		return
+	}
+	if req.Owner == "" || req.Currency == "" {
+		writeError(w, http.StatusBadRequest, errors.New("owner and currency are required"))
+		return
+	}
+	if req.Amount == 0 {
+		writeError(w, http.StatusBadRequest, errors.New("amount must be greater than zero"))
+		return
+	}
+
+	result, err := s.chain.IssueDeposit(r.Context(), req)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err)
+		return
+	}
+	writeJSON(w, http.StatusAccepted, result)
+}
+
+func (s *Server) handleGetBalance(w http.ResponseWriter, r *http.Request) {
+	balanceID := strings.Trim(strings.TrimPrefix(r.URL.Path, "/balances/"), "/")
+	if balanceID == "" {
+		writeError(w, http.StatusNotFound, errors.New("balance endpoint not found"))
+		return
+	}
+
+	raw, err := s.chain.GetBalance(r.Context(), balanceID)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(raw)
 }
 
 func (s *Server) handleCreatePayment(w http.ResponseWriter, r *http.Request) {
@@ -157,6 +227,12 @@ func validateCreatePayment(req CreatePaymentRequest) error {
 	if req.Currency == "" {
 		return errors.New("currency is required")
 	}
+	if req.InstructionID == "" || req.EndToEndID == "" || req.IdempotencyKey == "" {
+		return errors.New("instructionId, endToEndId and idempotencyKey are required")
+	}
+	if req.DebtorAgent == "" || req.CreditorAgent == "" || req.SettlementRail == "" {
+		return errors.New("debtorAgent, creditorAgent and settlementRail are required")
+	}
 	return nil
 }
 
@@ -169,6 +245,12 @@ func validateUpdatePayment(req UpdatePaymentRequest) error {
 	}
 	if req.Currency == "" {
 		return errors.New("currency is required")
+	}
+	if req.InstructionID == "" || req.EndToEndID == "" || req.IdempotencyKey == "" {
+		return errors.New("instructionId, endToEndId and idempotencyKey are required")
+	}
+	if req.DebtorAgent == "" || req.CreditorAgent == "" || req.SettlementRail == "" {
+		return errors.New("debtorAgent, creditorAgent and settlementRail are required")
 	}
 	return nil
 }

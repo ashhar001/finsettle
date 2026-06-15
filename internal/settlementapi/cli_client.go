@@ -1,11 +1,14 @@
 package settlementapi
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os/exec"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -44,6 +47,21 @@ func NewCLIChainClient(cfg CLIConfig) *CLIChainClient {
 	return &CLIChainClient{cfg: cfg}
 }
 
+func (c *CLIChainClient) RegisterParticipant(ctx context.Context, req ParticipantRequest) (TxResult, error) {
+	return c.runTx(ctx,
+		"participant", "create-participant-record",
+		req.ParticipantID,
+		req.LegalName,
+		req.Address,
+		req.Role,
+		req.Status,
+		req.AllowedCurrencies,
+		req.Jurisdiction,
+		strconv.FormatUint(req.CreatedAt, 10),
+		strconv.FormatUint(req.UpdatedAt, 10),
+	)
+}
+
 func (c *CLIChainClient) CreateComplianceAccount(ctx context.Context, req ComplianceAccountRequest) (TxResult, error) {
 	return c.runTx(ctx,
 		"compliance", "create-compliance-account",
@@ -53,6 +71,22 @@ func (c *CLIChainClient) CreateComplianceAccount(ctx context.Context, req Compli
 		strconv.FormatBool(req.IsFrozen),
 		strconv.FormatUint(req.UpdatedAt, 10),
 	)
+}
+
+func (c *CLIChainClient) IssueDeposit(ctx context.Context, req DepositIssueRequest) (TxResult, error) {
+	return c.runTx(ctx,
+		"deposit", "create-deposit-balance",
+		balanceID(req.Owner, req.Currency),
+		req.Owner,
+		req.Currency,
+		strconv.FormatUint(req.Amount, 10),
+		"0",
+		strconv.FormatUint(req.UpdatedAt, 10),
+	)
+}
+
+func (c *CLIChainClient) GetBalance(ctx context.Context, id string) ([]byte, error) {
+	return c.run(ctx, "query", "deposit", "get-deposit-balance", id, "--output", "json")
 }
 
 func (c *CLIChainClient) CreatePayment(ctx context.Context, req CreatePaymentRequest) (TxResult, error) {
@@ -67,6 +101,13 @@ func (c *CLIChainClient) CreatePayment(ctx context.Context, req CreatePaymentReq
 		req.MetadataHash,
 		strconv.FormatUint(req.CreatedAt, 10),
 		"0",
+		req.InstructionID,
+		req.EndToEndID,
+		req.ClientReferenceID,
+		req.IdempotencyKey,
+		req.DebtorAgent,
+		req.CreditorAgent,
+		req.SettlementRail,
 	)
 }
 
@@ -83,18 +124,117 @@ func (c *CLIChainClient) GetPayment(ctx context.Context, paymentID string) ([]by
 }
 
 func (c *CLIChainClient) updatePayment(ctx context.Context, paymentID string, req UpdatePaymentRequest, status string, settledAt uint64) (TxResult, error) {
+	current, err := c.loadPaymentForUpdate(ctx, paymentID)
+	if err != nil {
+		return TxResult{}, err
+	}
+	current.SettledAt = settledAt
+
 	return c.runTx(ctx,
 		"payment", "update-payment-record",
 		paymentID,
-		req.Sender,
-		req.Receiver,
-		strconv.FormatUint(req.Amount, 10),
-		req.Currency,
+		current.Sender,
+		current.Receiver,
+		strconv.FormatUint(current.Amount, 10),
+		current.Currency,
 		status,
-		req.MetadataHash,
-		strconv.FormatUint(req.CreatedAt, 10),
-		strconv.FormatUint(settledAt, 10),
+		current.MetadataHash,
+		strconv.FormatUint(current.CreatedAt, 10),
+		strconv.FormatUint(current.SettledAt, 10),
+		current.InstructionID,
+		current.EndToEndID,
+		current.ClientReferenceID,
+		current.IdempotencyKey,
+		current.DebtorAgent,
+		current.CreditorAgent,
+		current.SettlementRail,
 	)
+}
+
+func (c *CLIChainClient) loadPaymentForUpdate(ctx context.Context, paymentID string) (UpdatePaymentRequest, error) {
+	raw, err := c.GetPayment(ctx, paymentID)
+	if err != nil {
+		return UpdatePaymentRequest{}, err
+	}
+	return parsePaymentForUpdate(raw)
+}
+
+func parsePaymentForUpdate(raw []byte) (UpdatePaymentRequest, error) {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+
+	var root map[string]any
+	if err := decoder.Decode(&root); err != nil {
+		return UpdatePaymentRequest{}, err
+	}
+
+	record, ok := objectValue(root, "paymentRecord", "payment_record")
+	if !ok {
+		return UpdatePaymentRequest{}, errors.New("payment query response missing payment record")
+	}
+
+	amount, err := uintValue(record, "amount")
+	if err != nil {
+		return UpdatePaymentRequest{}, err
+	}
+	createdAt, err := uintValue(record, "createdAt", "created_at")
+	if err != nil {
+		return UpdatePaymentRequest{}, err
+	}
+	settledAt, _ := uintValue(record, "settledAt", "settled_at")
+
+	return UpdatePaymentRequest{
+		Sender:            stringValue(record, "sender"),
+		Receiver:          stringValue(record, "receiver"),
+		Amount:            amount,
+		Currency:          stringValue(record, "currency"),
+		MetadataHash:      stringValue(record, "metadataHash", "metadata_hash"),
+		CreatedAt:         createdAt,
+		SettledAt:         settledAt,
+		InstructionID:     stringValue(record, "instructionId", "instruction_id"),
+		EndToEndID:        stringValue(record, "endToEndId", "end_to_end_id"),
+		ClientReferenceID: stringValue(record, "clientReferenceId", "client_reference_id"),
+		IdempotencyKey:    stringValue(record, "idempotencyKey", "idempotency_key"),
+		DebtorAgent:       stringValue(record, "debtorAgent", "debtor_agent"),
+		CreditorAgent:     stringValue(record, "creditorAgent", "creditor_agent"),
+		SettlementRail:    stringValue(record, "settlementRail", "settlement_rail"),
+	}, nil
+}
+
+func objectValue(values map[string]any, keys ...string) (map[string]any, bool) {
+	for _, key := range keys {
+		if value, ok := values[key].(map[string]any); ok {
+			return value, true
+		}
+	}
+	return nil, false
+}
+
+func stringValue(values map[string]any, keys ...string) string {
+	for _, key := range keys {
+		if value, ok := values[key].(string); ok {
+			return value
+		}
+	}
+	return ""
+}
+
+func uintValue(values map[string]any, keys ...string) (uint64, error) {
+	for _, key := range keys {
+		switch value := values[key].(type) {
+		case json.Number:
+			return strconv.ParseUint(value.String(), 10, 64)
+		case string:
+			return strconv.ParseUint(value, 10, 64)
+		case float64:
+			return uint64(value), nil
+		}
+	}
+	return 0, fmt.Errorf("missing numeric field %s", keys[0])
+}
+
+func balanceID(owner string, currency string) string {
+	return strings.TrimSpace(owner) + "|" + strings.ToUpper(strings.TrimSpace(currency))
 }
 
 func (c *CLIChainClient) runTx(ctx context.Context, module string, command string, args ...string) (TxResult, error) {

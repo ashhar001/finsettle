@@ -1,6 +1,6 @@
 # FinSettle Chain Architecture Notes
 
-FinSettle Chain is a permissioned-style settlement blockchain built with Cosmos SDK, Go, CometBFT, and ABCI++. It models a banking payment network where regulated participants can create, approve, and settle payment records only after compliance checks pass.
+FinSettle Chain is a permissioned-style tokenized deposit settlement blockchain built with Cosmos SDK, Go, CometBFT, and ABCI++. It models a banking network where regulated participants can issue deposit balances, lock funds for payment instructions, approve payments, and settle value only after participant and compliance checks pass.
 
 ## System Diagram
 
@@ -11,8 +11,10 @@ flowchart LR
     CLI --> Node["FinSettle Node"]
     Node --> ABCI["ABCI++ Proposal Handlers"]
     ABCI --> Modules["Cosmos SDK Modules"]
+    Modules --> Participant["x/participant<br/>institution registry"]
     Modules --> Compliance["x/compliance<br/>KYC, risk, freeze state"]
-    Modules --> Payment["x/payment<br/>payment lifecycle"]
+    Modules --> Deposit["x/deposit<br/>available and locked balances"]
+    Modules --> Payment["x/payment<br/>instruction lifecycle"]
     Node --> Events["Cosmos Events"]
     Events --> Indexer["Event Indexer<br/>Go polling service"]
     Indexer --> AuditAPI["Audit API<br/>/events"]
@@ -22,8 +24,10 @@ flowchart LR
 
 ## What Runs Where
 
+- `x/participant`: on-chain participant registry. It stores institutional identity, role, status, jurisdiction, and allowed currencies.
 - `x/compliance`: on-chain compliance state. It stores whether an account is KYC approved, risk tiered, or frozen.
-- `x/payment`: on-chain payment lifecycle. It enforces create, approve, settle, reject, and cancel rules.
+- `x/deposit`: on-chain tokenized deposit ledger. It tracks available and locked balances per owner/currency.
+- `x/payment`: on-chain payment lifecycle. It validates participant/compliance state, locks sender funds on create, releases on cancel/reject, and transfers locked funds on settlement.
 - `app/proposal_handlers.go`: ABCI++ proposal validation. It filters or rejects structurally invalid payment transactions before block execution.
 - `internal/settlementapi`: off-chain Go API layer. Banks call this instead of directly using the chain CLI.
 - `cmd/settlement-api`: runnable API process for local integration testing.
@@ -59,6 +63,35 @@ stateDiagram-v2
     REJECTED --> [*]
 ```
 
+## Tokenized Deposit Settlement Flow
+
+```mermaid
+sequenceDiagram
+    participant BankA
+    participant API as Settlement API
+    participant Chain as FinSettle Chain
+    participant P as x/participant
+    participant C as x/compliance
+    participant D as x/deposit
+    participant Pay as x/payment
+    participant I as Event Indexer
+
+    BankA->>API: register participants
+    API->>P: MsgCreateParticipantRecord
+    BankA->>API: approve compliance accounts
+    API->>C: MsgCreateComplianceAccount
+    BankA->>API: issue tokenized deposit
+    API->>D: MsgCreateDepositBalance
+    BankA->>API: create payment instruction
+    API->>Pay: MsgCreatePaymentRecord
+    Pay->>P: validate active participants
+    Pay->>C: validate KYC/freeze state
+    Pay->>D: lock sender funds
+    BankA->>API: approve and settle
+    Pay->>D: move locked funds to receiver
+    Chain-->>I: participant/deposit/payment events
+```
+
 ## Local Run
 
 Start the chain:
@@ -87,12 +120,32 @@ curl -X POST http://localhost:8080/compliance/accounts \
   -d '{"address":"<alice_address>","kycStatus":"APPROVED","riskTier":"LOW","isFrozen":false,"updatedAt":1}'
 ```
 
+Register participants:
+
+```bash
+curl -X POST http://localhost:8080/participants \
+  -H 'Content-Type: application/json' \
+  -d '{"participantId":"BANK-ALICE","legalName":"Bank Alice","address":"<alice_address>","role":"BANK","status":"ACTIVE","allowedCurrencies":"USD,EUR","jurisdiction":"US","createdAt":1,"updatedAt":1}'
+
+curl -X POST http://localhost:8080/participants \
+  -H 'Content-Type: application/json' \
+  -d '{"participantId":"BANK-BOB","legalName":"Bank Bob","address":"<bob_address>","role":"BANK","status":"ACTIVE","allowedCurrencies":"USD,EUR","jurisdiction":"US","createdAt":1,"updatedAt":1}'
+```
+
+Issue tokenized deposit:
+
+```bash
+curl -X POST http://localhost:8080/deposits/issue \
+  -H 'Content-Type: application/json' \
+  -d '{"owner":"<alice_address>","currency":"USD","amount":1000,"updatedAt":1}'
+```
+
 Create a payment:
 
 ```bash
 curl -X POST http://localhost:8080/payments \
   -H 'Content-Type: application/json' \
-  -d '{"paymentId":"PAY-001","sender":"<alice_address>","receiver":"<bob_address>","amount":100,"currency":"USD","metadataHash":"invoice-hash","createdAt":1}'
+  -d '{"paymentId":"PAY-001","sender":"<alice_address>","receiver":"<bob_address>","amount":100,"currency":"USD","metadataHash":"invoice-hash","createdAt":1,"instructionId":"INST-PAY-001","endToEndId":"E2E-PAY-001","clientReferenceId":"CLIENT-PAY-001","idempotencyKey":"IDEMP-PAY-001","debtorAgent":"BANKUS33","creditorAgent":"BANKGB22","settlementRail":"FINSETTLE"}'
 ```
 
 Approve a payment:
@@ -100,7 +153,7 @@ Approve a payment:
 ```bash
 curl -X POST http://localhost:8080/payments/PAY-001/approve \
   -H 'Content-Type: application/json' \
-  -d '{"sender":"<alice_address>","receiver":"<bob_address>","amount":100,"currency":"USD","metadataHash":"invoice-hash","createdAt":1}'
+  -d '{"sender":"<alice_address>","receiver":"<bob_address>","amount":100,"currency":"USD","metadataHash":"invoice-hash","createdAt":1,"instructionId":"INST-PAY-001","endToEndId":"E2E-PAY-001","clientReferenceId":"CLIENT-PAY-001","idempotencyKey":"IDEMP-PAY-001","debtorAgent":"BANKUS33","creditorAgent":"BANKGB22","settlementRail":"FINSETTLE"}'
 ```
 
 Settle a payment:
@@ -108,13 +161,19 @@ Settle a payment:
 ```bash
 curl -X POST http://localhost:8080/payments/PAY-001/settle \
   -H 'Content-Type: application/json' \
-  -d '{"sender":"<alice_address>","receiver":"<bob_address>","amount":100,"currency":"USD","metadataHash":"invoice-hash","createdAt":1,"settledAt":2}'
+  -d '{"sender":"<alice_address>","receiver":"<bob_address>","amount":100,"currency":"USD","metadataHash":"invoice-hash","createdAt":1,"settledAt":2,"instructionId":"INST-PAY-001","endToEndId":"E2E-PAY-001","clientReferenceId":"CLIENT-PAY-001","idempotencyKey":"IDEMP-PAY-001","debtorAgent":"BANKUS33","creditorAgent":"BANKGB22","settlementRail":"FINSETTLE"}'
 ```
 
 Query a payment:
 
 ```bash
 curl http://localhost:8080/payments/PAY-001
+```
+
+Query tokenized deposit balance:
+
+```bash
+curl 'http://localhost:8080/balances/<alice_address>|USD'
 ```
 
 Start the event indexer:
@@ -134,6 +193,7 @@ Query indexed audit events:
 ```bash
 curl 'http://localhost:8081/events?paymentId=PAY-001'
 curl 'http://localhost:8081/events?type=payment_updated'
+curl 'http://localhost:8081/events?type=deposit_settled'
 ```
 
 Start the dashboard:

@@ -1,0 +1,18 @@
+syntax = "proto3";
+package finsettlechain.participant.v1;
+
+option go_package = "github.com/asharansari/finsettle-chain/x/participant/types";
+
+// ParticipantRecord defines the ParticipantRecord message.
+message ParticipantRecord {
+  string participant_id = 1;
+  string legal_name = 2;
+  string address = 3;
+  string role = 4;
+  string status = 5;
+  string allowed_currencies = 6;
+  string jurisdiction = 7;
+  uint64 created_at = 8;
+  uint64 updated_at = 9;
+  string creator = 10;
+}

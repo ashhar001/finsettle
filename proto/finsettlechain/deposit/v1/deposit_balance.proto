@@ -1,0 +1,15 @@
+syntax = "proto3";
+package finsettlechain.deposit.v1;
+
+option go_package = "github.com/asharansari/finsettle-chain/x/deposit/types";
+
+// DepositBalance defines the DepositBalance message.
+message DepositBalance {
+  string balance_id = 1;
+  string owner = 2;
+  string currency = 3;
+  uint64 available = 4;
+  uint64 locked = 5;
+  uint64 updated_at = 6;
+  string creator = 7;
+}

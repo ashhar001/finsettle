@@ -19,6 +19,8 @@
 
         <nav class="nav-tabs" aria-label="Dashboard sections">
           <button class="nav-tab active" data-view="overview">Overview</button>
+          <button class="nav-tab" data-view="participants">Participants</button>
+          <button class="nav-tab" data-view="deposits">Deposits</button>
           <button class="nav-tab" data-view="payments">Payments</button>
           <button class="nav-tab" data-view="compliance">Compliance</button>
           <button class="nav-tab" data-view="events">Audit Events</button>
@@ -66,6 +68,14 @@
               <span>Settled</span>
               <strong id="metricSettled">0</strong>
             </article>
+            <article class="metric">
+              <span>Participants</span>
+              <strong id="metricParticipants">0</strong>
+            </article>
+            <article class="metric">
+              <span>Locked Deposits</span>
+              <strong id="metricLocked">0</strong>
+            </article>
           </div>
 
           <div class="two-column">
@@ -85,6 +95,85 @@
           </div>
         </section>
 
+        <section id="participants" class="view">
+          <div class="action-grid single">
+            <form id="participantForm" class="panel form-panel">
+              <div class="panel-header">
+                <h3>Register Participant</h3>
+              </div>
+              <div class="form-grid">
+                <label>Participant ID<input name="participantId" value="BANK-A"></label>
+                <label>Legal Name<input name="legalName" value="Bank A"></label>
+                <label>Role<select name="role"><option>BANK</option><option>FINTECH</option><option>REGULATOR</option><option>OPERATOR</option></select></label>
+                <label>Status<select name="status"><option>ACTIVE</option><option>PENDING</option><option>SUSPENDED</option></select></label>
+                <label>Allowed Currencies<input name="allowedCurrencies" value="USD,EUR"></label>
+                <label>Jurisdiction<input name="jurisdiction" value="US"></label>
+                <label class="wide">Address<input name="address" placeholder="fin1..."></label>
+              </div>
+              <button type="submit">Register Participant</button>
+            </form>
+          </div>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h3>Participants</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Participant ID</th>
+                    <th>Legal Name</th>
+                    <th>Address</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Currencies</th>
+                    <th>Height</th>
+                  </tr>
+                </thead>
+                <tbody id="participantsTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
+        <section id="deposits" class="view">
+          <div class="action-grid single">
+            <form id="depositForm" class="panel form-panel">
+              <div class="panel-header">
+                <h3>Issue Tokenized Deposit</h3>
+              </div>
+              <div class="form-grid">
+                <label>Amount<input name="amount" type="number" min="1" value="1000"></label>
+                <label>Currency<input name="currency" value="USD"></label>
+                <label class="wide">Owner<input name="owner" placeholder="fin1..."></label>
+              </div>
+              <button type="submit">Issue Deposit</button>
+            </form>
+          </div>
+
+          <section class="panel">
+            <div class="panel-header">
+              <h3>Tokenized Deposit Balances</h3>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Owner</th>
+                    <th>Currency</th>
+                    <th>Available</th>
+                    <th>Locked</th>
+                    <th>Last Event</th>
+                    <th>Height</th>
+                  </tr>
+                </thead>
+                <tbody id="balancesTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+
         <section id="payments" class="view">
           <div class="action-grid">
             <form id="createPaymentForm" class="panel form-panel">
@@ -96,6 +185,13 @@
                 <label>Amount<input name="amount" type="number" min="1" value="100"></label>
                 <label>Currency<input name="currency" value="USD"></label>
                 <label>Metadata Hash<input name="metadataHash" value="invoice-hash"></label>
+                <label>Instruction ID<input name="instructionId" value="INST-PAY-100"></label>
+                <label>End To End ID<input name="endToEndId" value="E2E-PAY-100"></label>
+                <label>Client Ref<input name="clientReferenceId" value="CLIENT-PAY-100"></label>
+                <label>Idempotency Key<input name="idempotencyKey" value="IDEMP-PAY-100"></label>
+                <label>Debtor Agent<input name="debtorAgent" value="BANKUS33"></label>
+                <label>Creditor Agent<input name="creditorAgent" value="BANKGB22"></label>
+                <label>Settlement Rail<input name="settlementRail" value="FINSETTLE"></label>
                 <label class="wide">Sender<input name="sender" placeholder="fin1..."></label>
                 <label class="wide">Receiver<input name="receiver" placeholder="fin1..."></label>
               </div>
@@ -111,6 +207,14 @@
                 <label>Amount<input name="amount" type="number" min="1" value="100"></label>
                 <label>Currency<input name="currency" value="USD"></label>
                 <label>Settled At<input name="settledAt" type="number" min="0" value="0"></label>
+                <label>Metadata Hash<input name="metadataHash" value="invoice-hash"></label>
+                <label>Instruction ID<input name="instructionId" value="INST-PAY-100"></label>
+                <label>End To End ID<input name="endToEndId" value="E2E-PAY-100"></label>
+                <label>Client Ref<input name="clientReferenceId" value="CLIENT-PAY-100"></label>
+                <label>Idempotency Key<input name="idempotencyKey" value="IDEMP-PAY-100"></label>
+                <label>Debtor Agent<input name="debtorAgent" value="BANKUS33"></label>
+                <label>Creditor Agent<input name="creditorAgent" value="BANKGB22"></label>
+                <label>Settlement Rail<input name="settlementRail" value="FINSETTLE"></label>
                 <label class="wide">Sender<input name="sender" placeholder="fin1..."></label>
                 <label class="wide">Receiver<input name="receiver" placeholder="fin1..."></label>
               </div>
@@ -194,6 +298,14 @@
                   <option value="compliance_account_created">compliance_account_created</option>
                   <option value="compliance_account_updated">compliance_account_updated</option>
                   <option value="compliance_account_deleted">compliance_account_deleted</option>
+                  <option value="participant_registered">participant_registered</option>
+                  <option value="participant_updated">participant_updated</option>
+                  <option value="participant_suspended">participant_suspended</option>
+                  <option value="deposit_issued">deposit_issued</option>
+                  <option value="deposit_locked">deposit_locked</option>
+                  <option value="deposit_released">deposit_released</option>
+                  <option value="deposit_settled">deposit_settled</option>
+                  <option value="deposit_redeemed">deposit_redeemed</option>
                 </select>
                 <input id="eventPaymentFilter" class="search" placeholder="Payment ID">
               </div>

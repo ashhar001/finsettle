@@ -15,4 +15,11 @@ message PaymentRecord {
   uint64 created_at = 8;
   uint64 settled_at = 9;
   string creator = 10;
+  string instruction_id = 11;
+  string end_to_end_id = 12;
+  string client_reference_id = 13;
+  string idempotency_key = 14;
+  string debtor_agent = 15;
+  string creditor_agent = 16;
+  string settlement_rail = 17;
 }

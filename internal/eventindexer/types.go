@@ -3,13 +3,15 @@ package eventindexer
 import "context"
 
 type IndexedEvent struct {
-	ID         string            `json:"id"`
-	Height     int64             `json:"height"`
-	TxIndex    int               `json:"txIndex"`
-	Type       string            `json:"type"`
-	Attributes map[string]string `json:"attributes"`
-	PaymentID  string            `json:"paymentId,omitempty"`
-	Address    string            `json:"address,omitempty"`
+	ID            string            `json:"id"`
+	Height        int64             `json:"height"`
+	TxIndex       int               `json:"txIndex"`
+	Type          string            `json:"type"`
+	Attributes    map[string]string `json:"attributes"`
+	PaymentID     string            `json:"paymentId,omitempty"`
+	Address       string            `json:"address,omitempty"`
+	ParticipantID string            `json:"participantId,omitempty"`
+	BalanceID     string            `json:"balanceId,omitempty"`
 }
 
 type EventFilter struct {

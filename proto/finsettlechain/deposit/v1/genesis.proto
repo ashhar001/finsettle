@@ -1,0 +1,20 @@
+syntax = "proto3";
+
+package finsettlechain.deposit.v1;
+
+import "amino/amino.proto";
+import "finsettlechain/deposit/v1/deposit_balance.proto";
+import "finsettlechain/deposit/v1/params.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/deposit/types";
+
+// GenesisState defines the deposit module's genesis state.
+message GenesisState {
+  // params defines all the parameters of the module.
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+  repeated DepositBalance deposit_balance_map = 2 [(gogoproto.nullable) = false];
+}

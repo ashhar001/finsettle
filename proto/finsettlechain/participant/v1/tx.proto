@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package finsettlechain.participant.v1;
+
+import "amino/amino.proto";
+import "cosmos/msg/v1/msg.proto";
+import "cosmos_proto/cosmos.proto";
+import "finsettlechain/participant/v1/params.proto";
+import "gogoproto/gogo.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/participant/types";
+
+// Msg defines the Msg service.
+service Msg {
+  option (cosmos.msg.v1.service) = true;
+
+  // UpdateParams defines a (governance) operation for updating the module
+  // parameters. The authority defaults to the x/gov module account.
+  rpc UpdateParams(MsgUpdateParams) returns (MsgUpdateParamsResponse);
+
+  // CreateParticipantRecord defines the CreateParticipantRecord RPC.
+  rpc CreateParticipantRecord(MsgCreateParticipantRecord) returns (MsgCreateParticipantRecordResponse);
+
+  // UpdateParticipantRecord defines the UpdateParticipantRecord RPC.
+  rpc UpdateParticipantRecord(MsgUpdateParticipantRecord) returns (MsgUpdateParticipantRecordResponse);
+
+  // DeleteParticipantRecord defines the DeleteParticipantRecord RPC.
+  rpc DeleteParticipantRecord(MsgDeleteParticipantRecord) returns (MsgDeleteParticipantRecordResponse);
+}
+
+// MsgUpdateParams is the Msg/UpdateParams request type.
+message MsgUpdateParams {
+  option (cosmos.msg.v1.signer) = "authority";
+  option (amino.name) = "finsettlechain/x/participant/MsgUpdateParams";
+
+  // authority is the address that controls the module (defaults to x/gov unless overwritten).
+  string authority = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+
+  // params defines the module parameters to update.
+
+  // NOTE: All parameters must be supplied.
+  Params params = 2 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
+
+// MsgUpdateParamsResponse defines the response structure for executing a
+// MsgUpdateParams message.
+message MsgUpdateParamsResponse {}
+
+// MsgCreateParticipantRecord defines the MsgCreateParticipantRecord message.
+message MsgCreateParticipantRecord {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string participant_id = 2;
+  string legal_name = 3;
+  string address = 4;
+  string role = 5;
+  string status = 6;
+  string allowed_currencies = 7;
+  string jurisdiction = 8;
+  uint64 created_at = 9;
+  uint64 updated_at = 10;
+}
+
+// MsgCreateParticipantRecordResponse defines the MsgCreateParticipantRecordResponse message.
+message MsgCreateParticipantRecordResponse {}
+
+// MsgUpdateParticipantRecord defines the MsgUpdateParticipantRecord message.
+message MsgUpdateParticipantRecord {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string participant_id = 2;
+  string legal_name = 3;
+  string address = 4;
+  string role = 5;
+  string status = 6;
+  string allowed_currencies = 7;
+  string jurisdiction = 8;
+  uint64 created_at = 9;
+  uint64 updated_at = 10;
+}
+
+// MsgUpdateParticipantRecordResponse defines the MsgUpdateParticipantRecordResponse message.
+message MsgUpdateParticipantRecordResponse {}
+
+// MsgDeleteParticipantRecord defines the MsgDeleteParticipantRecord message.
+message MsgDeleteParticipantRecord {
+  option (cosmos.msg.v1.signer) = "creator";
+  string creator = 1 [(cosmos_proto.scalar) = "cosmos.AddressString"];
+  string participant_id = 2;
+}
+
+// MsgDeleteParticipantRecordResponse defines the MsgDeleteParticipantRecordResponse message.
+message MsgDeleteParticipantRecordResponse {}

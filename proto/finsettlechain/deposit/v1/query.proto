@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package finsettlechain.deposit.v1;
+
+import "amino/amino.proto";
+import "cosmos/base/query/v1beta1/pagination.proto";
+import "finsettlechain/deposit/v1/deposit_balance.proto";
+import "finsettlechain/deposit/v1/params.proto";
+import "gogoproto/gogo.proto";
+import "google/api/annotations.proto";
+
+option go_package = "github.com/asharansari/finsettle-chain/x/deposit/types";
+
+// Query defines the gRPC querier service.
+service Query {
+  // Parameters queries the parameters of the module.
+  rpc Params(QueryParamsRequest) returns (QueryParamsResponse) {
+    option (google.api.http).get = "/asharansari/finsettle-chain/deposit/v1/params";
+  }
+
+  // ListDepositBalance Queries a list of DepositBalance items.
+  rpc GetDepositBalance(QueryGetDepositBalanceRequest) returns (QueryGetDepositBalanceResponse) {
+    option (google.api.http).get = "/asharansari/finsettle-chain/deposit/v1/deposit_balance/{balance_id}";
+  }
+
+  // ListDepositBalance defines the ListDepositBalance RPC.
+  rpc ListDepositBalance(QueryAllDepositBalanceRequest) returns (QueryAllDepositBalanceResponse) {
+    option (google.api.http).get = "/asharansari/finsettle-chain/deposit/v1/deposit_balance";
+  }
+}
+
+// QueryParamsRequest is request type for the Query/Params RPC method.
+message QueryParamsRequest {}
+
+// QueryParamsResponse is response type for the Query/Params RPC method.
+message QueryParamsResponse {
+  // params holds all the parameters of this module.
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
+
+// QueryGetDepositBalanceRequest defines the QueryGetDepositBalanceRequest message.
+message QueryGetDepositBalanceRequest {
+  string balance_id = 1;
+}
+
+// QueryGetDepositBalanceResponse defines the QueryGetDepositBalanceResponse message.
+message QueryGetDepositBalanceResponse {
+  DepositBalance deposit_balance = 1 [(gogoproto.nullable) = false];
+}
+
+// QueryAllDepositBalanceRequest defines the QueryAllDepositBalanceRequest message.
+message QueryAllDepositBalanceRequest {
+  cosmos.base.query.v1beta1.PageRequest pagination = 1;
+}
+
+// QueryAllDepositBalanceResponse defines the QueryAllDepositBalanceResponse message.
+message QueryAllDepositBalanceResponse {
+  repeated DepositBalance deposit_balance = 1 [(gogoproto.nullable) = false];
+  cosmos.base.query.v1beta1.PageResponse pagination = 2;
+}
