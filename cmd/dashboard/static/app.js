@@ -217,11 +217,11 @@ function renderStatusBars() {
 
 function renderRecentActivity() {
   const items = state.events.slice(0, 8).map((event) => {
-    const id = event.paymentId || event.address || "system";
+    const summary = eventSummary(event);
     return `
       <div class="activity-item">
-        <strong>${escapeHTML(event.type)}</strong>
-        <span>${escapeHTML(id)} · height ${event.height} · tx ${event.txIndex}</span>
+        <strong>${escapeHTML(summary.title)}</strong>
+        <span>${escapeHTML(summary.meta)} · height ${event.height} · tx ${event.txIndex}</span>
       </div>
     `;
   });
@@ -265,14 +265,81 @@ function renderEvents() {
     .filter((event) => !type || event.type === type)
     .filter((event) => !paymentID || (event.paymentId || "").toLowerCase().includes(paymentID))
     .slice(0, 100)
-    .map((event) => `
-      <div class="event-item">
-        <strong>${escapeHTML(event.type)}</strong>
-        <span>${escapeHTML(event.paymentId || event.address || event.id)} · height ${event.height} · tx ${event.txIndex}</span>
-        <span>${escapeHTML(JSON.stringify(event.attributes || {}))}</span>
-      </div>
-    `);
+    .map((event) => {
+      const summary = eventSummary(event);
+      return `
+        <div class="event-item">
+          <div class="event-topline">
+            <div>
+              <strong>${escapeHTML(summary.title)}</strong>
+              <span>${escapeHTML(summary.meta)} · height ${event.height} · tx ${event.txIndex}</span>
+            </div>
+            ${summary.status ? statusPill(summary.status) : ""}
+          </div>
+          <div class="event-tags">${summary.tags.map((tag) => `<span>${escapeHTML(tag)}</span>`).join("")}</div>
+          <details>
+            <summary>Raw event attributes</summary>
+            <pre>${escapeHTML(JSON.stringify(event.attributes || {}, null, 2))}</pre>
+          </details>
+        </div>
+      `;
+    });
   document.getElementById("eventsList").innerHTML = items.join("") || empty("No audit events match the current filter.");
+}
+
+function eventSummary(event) {
+  const attrs = event.attributes || {};
+  const tags = [];
+  let title = event.type;
+  let meta = event.paymentId || event.address || event.id;
+  let status = attrs.status || "";
+
+  if (event.type === "payment_created") {
+    title = "Payment created";
+    tags.push(`${attrs.amount || ""} ${attrs.currency || ""}`.trim());
+    tags.push(`status ${attrs.status || "CREATED"}`);
+  }
+
+  if (event.type === "payment_updated") {
+    const previous = attrs.previous_status || "UNKNOWN";
+    const next = attrs.status || "UNKNOWN";
+    title = next === "SETTLED" ? "Payment settled" : `Payment moved to ${next.toLowerCase()}`;
+    meta = `${event.paymentId || attrs.payment_id || event.id} · ${previous} to ${next}`;
+    tags.push(`${attrs.amount || ""} ${attrs.currency || ""}`.trim());
+    tags.push(`previous ${previous}`);
+    tags.push(`current ${next}`);
+    if (attrs.settled_at && attrs.settled_at !== "0") {
+      tags.push(`settled_at ${attrs.settled_at}`);
+    }
+  }
+
+  if (event.type === "payment_deleted") {
+    title = "Payment deleted";
+    tags.push(`last status ${attrs.status || "UNKNOWN"}`);
+  }
+
+  if (event.type === "compliance_account_created") {
+    title = "Compliance account created";
+    tags.push(`KYC ${attrs.kyc_status || "UNKNOWN"}`);
+    tags.push(`risk ${attrs.risk_tier || "UNKNOWN"}`);
+    tags.push(`frozen ${attrs.is_frozen || "false"}`);
+    status = attrs.kyc_status || "";
+  }
+
+  if (event.type === "compliance_account_updated") {
+    title = "Compliance account updated";
+    tags.push(`KYC ${attrs.kyc_status || "UNKNOWN"}`);
+    tags.push(`risk ${attrs.risk_tier || "UNKNOWN"}`);
+    tags.push(`frozen ${attrs.is_frozen || "false"}`);
+    status = attrs.kyc_status || "";
+  }
+
+  return {
+    title,
+    meta,
+    status,
+    tags: tags.filter(Boolean),
+  };
 }
 
 async function submitJSON(path, payload) {
