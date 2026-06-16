@@ -31,6 +31,15 @@ type CLIChainClient struct {
 	cfg CLIConfig
 }
 
+type chainTxResponse struct {
+	TxHash string `json:"txhash"`
+	Height string `json:"height"`
+	Code   uint32 `json:"code"`
+	RawLog string `json:"raw_log"`
+	Logs   any    `json:"logs"`
+	Events any    `json:"events"`
+}
+
 func NewCLIChainClient(cfg CLIConfig) *CLIChainClient {
 	if cfg.Binary == "" {
 		cfg.Binary = defaultBinary
@@ -268,13 +277,75 @@ func (c *CLIChainClient) runTx(ctx context.Context, module string, command strin
 	}
 
 	result := TxResult{Raw: string(raw)}
-	var tx struct {
-		TxHash string `json:"txhash"`
-	}
-	if err := json.Unmarshal(raw, &tx); err == nil {
+	tx, err := parseChainTxResponse(raw)
+	if err == nil {
 		result.TxHash = tx.TxHash
+		result.Height = tx.Height
+		if tx.Code != 0 {
+			return TxResult{}, fmt.Errorf("transaction rejected during check: code=%d log=%s", tx.Code, txLog(tx))
+		}
 	}
+	if result.TxHash == "" {
+		return result, nil
+	}
+
+	committed, err := c.waitForTxCommit(ctx, result.TxHash)
+	if err != nil {
+		return TxResult{}, err
+	}
+	result.Height = committed.Height
+	result.Raw = string(committed.Raw)
 	return result, nil
+}
+
+func (c *CLIChainClient) waitForTxCommit(ctx context.Context, txHash string) (struct {
+	Height string
+	Raw    []byte
+}, error) {
+	waitCtx, cancel := context.WithTimeout(ctx, c.cfg.Timeout)
+	defer cancel()
+
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+
+	for {
+		raw, err := c.run(waitCtx, "query", "tx", "--type", "hash", txHash, "--output", "json")
+		if err == nil {
+			tx, parseErr := parseChainTxResponse(raw)
+			if parseErr != nil {
+				return struct {
+					Height string
+					Raw    []byte
+				}{}, parseErr
+			}
+			if tx.Code != 0 {
+				return struct {
+					Height string
+					Raw    []byte
+				}{}, fmt.Errorf("transaction failed in block %s: code=%d log=%s", tx.Height, tx.Code, txLog(tx))
+			}
+			return struct {
+				Height string
+				Raw    []byte
+			}{Height: tx.Height, Raw: raw}, nil
+		}
+
+		if waitCtx.Err() != nil {
+			return struct {
+				Height string
+				Raw    []byte
+			}{}, fmt.Errorf("timed out waiting for transaction %s to commit", txHash)
+		}
+
+		select {
+		case <-waitCtx.Done():
+			return struct {
+				Height string
+				Raw    []byte
+			}{}, fmt.Errorf("timed out waiting for transaction %s to commit", txHash)
+		case <-ticker.C:
+		}
+	}
 }
 
 func (c *CLIChainClient) run(ctx context.Context, args ...string) ([]byte, error) {
@@ -290,4 +361,43 @@ func (c *CLIChainClient) run(ctx context.Context, args ...string) ([]byte, error
 		return nil, fmt.Errorf("%s %v failed: %w: %s", c.cfg.Binary, args, err, string(out))
 	}
 	return out, nil
+}
+
+func parseChainTxResponse(raw []byte) (chainTxResponse, error) {
+	decoder := json.NewDecoder(bytes.NewReader(raw))
+	decoder.UseNumber()
+
+	var root map[string]any
+	if err := decoder.Decode(&root); err != nil {
+		return chainTxResponse{}, err
+	}
+
+	values := root
+	if nested, ok := objectValue(root, "tx_response"); ok {
+		values = nested
+	}
+
+	var tx chainTxResponse
+	tx.TxHash = stringValue(values, "txhash", "txHash")
+	tx.Height = stringValue(values, "height")
+	tx.RawLog = stringValue(values, "raw_log", "rawLog")
+	if code, err := uintValue(values, "code"); err == nil {
+		tx.Code = uint32(code)
+	}
+	tx.Logs = values["logs"]
+	tx.Events = values["events"]
+	return tx, nil
+}
+
+func txLog(tx chainTxResponse) string {
+	if strings.TrimSpace(tx.RawLog) != "" {
+		return tx.RawLog
+	}
+	if tx.Logs != nil {
+		raw, err := json.Marshal(tx.Logs)
+		if err == nil {
+			return string(raw)
+		}
+	}
+	return "no log"
 }

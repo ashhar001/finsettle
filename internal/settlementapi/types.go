@@ -69,5 +69,6 @@ type UpdatePaymentRequest struct {
 
 type TxResult struct {
 	TxHash string `json:"txHash,omitempty"`
+	Height string `json:"height,omitempty"`
 	Raw    string `json:"raw,omitempty"`
 }

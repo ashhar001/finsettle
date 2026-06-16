@@ -69,3 +69,26 @@ func TestParsePaymentForUpdateSupportsCamelCaseQueryOutput(t *testing.T) {
 	require.Equal(t, "FINSETTLE", req.SettlementRail)
 	require.Equal(t, "treasury-settler@finsettle", req.SettledBy)
 }
+
+func TestParseChainTxResponseSupportsBroadcastOutput(t *testing.T) {
+	raw := []byte(`{"height":"0","txhash":"ABC123","code":0,"raw_log":"","logs":[]}`)
+
+	tx, err := parseChainTxResponse(raw)
+
+	require.NoError(t, err)
+	require.Equal(t, "ABC123", tx.TxHash)
+	require.Equal(t, "0", tx.Height)
+	require.Equal(t, uint32(0), tx.Code)
+}
+
+func TestParseChainTxResponseSupportsCommittedOutput(t *testing.T) {
+	raw := []byte(`{"tx_response":{"height":"42","txhash":"ABC123","code":5,"raw_log":"duplicate idempotency key"}}`)
+
+	tx, err := parseChainTxResponse(raw)
+
+	require.NoError(t, err)
+	require.Equal(t, "ABC123", tx.TxHash)
+	require.Equal(t, "42", tx.Height)
+	require.Equal(t, uint32(5), tx.Code)
+	require.Equal(t, "duplicate idempotency key", txLog(tx))
+}

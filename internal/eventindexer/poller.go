@@ -2,6 +2,7 @@ package eventindexer
 
 import (
 	"context"
+	"errors"
 	"log"
 	"time"
 )
@@ -61,6 +62,15 @@ func (p *Poller) IndexOnce(ctx context.Context) error {
 	for height := lastHeight + 1; height <= latestHeight; height++ {
 		events, err := p.source.BlockEvents(ctx, height)
 		if err != nil {
+			var unavailable HeightUnavailableError
+			if errors.As(err, &unavailable) && unavailable.LowestHeight > height {
+				p.logger.Printf("skipping pruned heights from %d to %d", height, unavailable.LowestHeight-1)
+				if err := p.store.SetLastHeight(ctx, unavailable.LowestHeight-1); err != nil {
+					return err
+				}
+				height = unavailable.LowestHeight - 1
+				continue
+			}
 			return err
 		}
 		if err := p.store.SaveEvents(ctx, events); err != nil {

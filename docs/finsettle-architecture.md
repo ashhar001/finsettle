@@ -33,7 +33,7 @@ flowchart LR
 - `cmd/settlement-api`: runnable API process for local integration testing.
 - `internal/eventindexer`: off-chain event indexer. It polls CometBFT RPC, extracts payment/compliance events, and persists them.
 - `cmd/event-indexer`: runnable audit/reconciliation service.
-- `cmd/dashboard`: embedded dashboard UI with proxy routes to the settlement API and event indexer.
+- `cmd/dashboard`: embedded operations dashboard with proxy routes to the settlement API and event indexer. It shows indexed block progress, participant/deposit/payment state derived from audit events, payment lifecycle and maker-checker evidence, liquidity reconciliation, balance movement reporting, finality by block height/tx index, and JSON/CSV reconciliation exports.
 
 ## Why ABCI++ Is Used
 
@@ -107,6 +107,18 @@ sequenceDiagram
   - These actors are emitted in payment audit events.
 
 For a real bank deployment, these headers would be derived from JWT/OIDC identity and mapped to enterprise IAM groups.
+
+## Reconciliation And Finality
+
+The dashboard derives operational reconciliation from indexed on-chain events instead of a separate off-chain ledger:
+
+- `deposit_issued` contributes issued tokenized deposit volume.
+- `deposit_locked` shows liquidity reserved for a payment instruction.
+- `deposit_settled` updates sender/receiver balance movement and settlement volume evidence.
+- `payment_created` records the payment instruction and maker identity.
+- `payment_updated` records approval, settlement, checker/settler identity, and finality height.
+
+This gives a bank-style operating view: current available liquidity, current locked liquidity, settled volume, per-account movement, and payment finality by block height and transaction index. The reconciliation tab can export JSON or CSV evidence for audit/review workflows.
 
 ## Local Run
 

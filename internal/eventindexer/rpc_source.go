@@ -7,10 +7,23 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
 )
+
+var lowestHeightPattern = regexp.MustCompile(`lowest height is ([0-9]+)`)
+
+type HeightUnavailableError struct {
+	Height       int64
+	LowestHeight int64
+	Message      string
+}
+
+func (e HeightUnavailableError) Error() string {
+	return e.Message
+}
 
 type RPCSource struct {
 	baseURL string
@@ -49,6 +62,13 @@ func (s *RPCSource) LatestHeight(ctx context.Context) (int64, error) {
 func (s *RPCSource) BlockEvents(ctx context.Context, height int64) ([]IndexedEvent, error) {
 	raw, err := s.get(ctx, "/block_results", url.Values{"height": []string{strconv.FormatInt(height, 10)}})
 	if err != nil {
+		if lowestHeight, ok := lowestAvailableHeight(err); ok {
+			return nil, HeightUnavailableError{
+				Height:       height,
+				LowestHeight: lowestHeight,
+				Message:      fmt.Sprintf("height %d is unavailable; lowest available height is %d", height, lowestHeight),
+			}
+		}
 		return nil, err
 	}
 	return ParseBlockResults(height, raw)
@@ -78,4 +98,13 @@ func (s *RPCSource) get(ctx context.Context, path string, query url.Values) ([]b
 		return nil, fmt.Errorf("rpc %s returned %d: %s", endpoint, resp.StatusCode, string(body))
 	}
 	return body, nil
+}
+
+func lowestAvailableHeight(err error) (int64, bool) {
+	matches := lowestHeightPattern.FindStringSubmatch(err.Error())
+	if len(matches) != 2 {
+		return 0, false
+	}
+	height, parseErr := strconv.ParseInt(matches[1], 10, 64)
+	return height, parseErr == nil
 }
